@@ -1,13 +1,15 @@
 /*
- * WeatherKit WK3（iOS / macOS 27.3 beta，/api/v3/weather/）下一小时降水补全 · 实验版 0.1.0
+ * WeatherKit WK3（iOS / macOS 27.3 beta，/api/v3/weather/）下一小时降水补全 · 实验版 0.2.0
  *
  * 苹果在部分地区（如中国大陆）不返回 forecastNextHour。本脚本在 v3 响应缺少该数据时，
  * 用彩云天气的分钟级降水预报生成，并把它作为第 5 号根数据槽插入响应；其他数据原样保留。
  * 生成逻辑（分钟、摘要、条件）移植自 NSRingo/WeatherKit v3.3.2（Apache-2.0）。
  *
- * 已验证（来自真实 v3 样本）：下一小时数据位于 v3 根表第 5 槽，其表结构与 v2 相同；无降水时的条件取值。
- * 尚未验证：有降水时 ForecastToken / ConditionType / 降水类型的 v3 枚举编号。
- * 因此有降水时只写分钟与摘要，不写 condition，待取得有降水的 v3 样本后再补全。
+ * 已验证（来自真实 v3 样本）：下一小时数据位于 v3 根表第 5 槽，其表结构与 v2 相同；
+ * 无降水与「正在下雨、之后停」两种真实样本的枚举取值（见下方 V3 常量）。
+ * v3 的 ForecastToken / ConditionType / ParameterType 与 v2 相比整体 +1（0 变为未设置），
+ * 已被上述样本印证，其余取值按此规律推得；摘要里的降水类型只验证了无降水=8、RAIN=12。
+ * 因此只处理「无降水」和「雨」；彩云返回雪、雨夹雪、冰雹等时不注入，原样放行。
  */
 (function () {
     "use strict";
@@ -28,10 +30,15 @@
     };
     var EXPIRATION = 10 * 60; // iOS 27 在元数据超过 15 分钟后会隐藏下一小时数据
     var NEXTHOUR_SLOT = 5; // v3 根表中 forecastNextHour 的槽位（v2 为 4）
-    // v3 枚举（已验证部分）：无降水时 Apple 写入 ForecastToken=1、begin/endCondition=1；SourceType 的 MODELED=1。
-    var V3 = { TOKEN_CLEAR: 1, CONDITION_CLEAR: 1, SOURCE_MODELED: 1 };
-    // 降水类型（v2 编号，仅用于摘要 condition；0=CLEAR 已由样本验证）
-    var PRECIPITATION_TYPE = { CLEAR: 0, RAIN: 1, SNOW: 2, SLEET: 3, HAIL: 4, MIXED: 6 };
+    // v3 枚举 = v2 编号 +1。已由真实样本印证：Token CLEAR=1、STOP=3；Condition CLEAR=1、RAIN=7；Parameter 类型 FIRST_AT=1。
+    var V3 = {
+        SOURCE_MODELED: 1,
+        TOKEN: { CLEAR: 1, START: 2, STOP: 3, START_STOP: 4, STOP_START: 5, CONSTANT: 6 },
+        CONDITION: { CLEAR: 1, HEAVY_RAIN: 6, RAIN: 7, DRIZZLE: 8, POSSIBLE_DRIZZLE: 9 },
+        PARAM: { FIRST_AT: 1, SECOND_AT: 2 },
+        // 摘要里的降水类型（样本验证：无降水=8，雨=12；其他类型未知）
+        SUMMARY: { CLEAR: 8, RAIN: 12 },
+    };
 
     // ---------------------------------------------------------------- 参数与请求
     function readArgs() {
@@ -124,6 +131,25 @@
         }
         return out;
     }
+    // 与官方脚本的 Condition() 一致：把「晴/雨」交替的摘要转成条件列表
+    function buildConditions(summaries) {
+        var out = [];
+        for (var i = 1; i < summaries.length; i++) if (summaries[i - 1].clear === summaries[i].clear) return out;
+        for (i = 0; i < summaries.length; i++) {
+            var cur = summaries[i], next = summaries[i + 1], after = summaries[i + 2], c;
+            if (cur.clear) {
+                if (!next) c = { token: "CLEAR", begin: cur.maxCondition, end: cur.maxCondition, params: [] };
+                else if (after) c = { token: "START_STOP", begin: next.maxCondition, end: next.maxCondition, params: [["FIRST_AT", next.startTime], ["SECOND_AT", next.endTime]] };
+                else c = { token: "START", begin: next.maxCondition, end: next.maxCondition, params: [["FIRST_AT", next.startTime]] };
+            } else if (!next) c = { token: "CONSTANT", begin: cur.maxCondition, end: cur.maxCondition, params: [] };
+            else if (after) c = { token: "STOP_START", begin: cur.maxCondition, end: after.maxCondition, params: [["FIRST_AT", cur.endTime], ["SECOND_AT", after.startTime]] };
+            else c = { token: "STOP", begin: cur.maxCondition, end: cur.maxCondition, params: [["FIRST_AT", cur.endTime]] };
+            c.startTime = cur.startTime;
+            c.endTime = cur.endTime || 0;
+            out.push(c);
+        }
+        return out;
+    }
     function fromColorfulClouds(body, nowSec) {
         var mm = body && body.result && body.result.minutely;
         if (!body || body.status !== "ok" || !mm || mm.status !== "ok" || !Array.isArray(mm.precipitation_2h)) throw new Error("彩云返回异常: " + JSON.stringify(body && (body.status || body)).slice(0, 200));
@@ -134,8 +160,15 @@
             return { perceivedPrecipitationIntensity: 0, precipitationChance: chance || 0, precipitationIntensity: intensity, startTime: start + 60 * index };
         });
         var end = start + 60 * minutes.length;
+        var type = precipitationTypeOf(mm.description);
         minutes = buildMinutes(minutes, mm.description);
         var summary = buildSummary(minutes);
+        var wet = summary.some(function (x) { return !x.clear; });
+        if (wet && type !== "RAIN") throw new Error("暂不支持的降水类型: " + type);
+        var conditions = buildConditions(summary);
+        conditions.forEach(function (c) {
+            if (!(c.begin in V3.CONDITION) || !(c.end in V3.CONDITION)) throw new Error("暂不支持的条件: " + c.begin + "/" + c.end);
+        });
         return {
             metadata: {
                 attributionUrl: "https://www.caiyunapp.com/h5", expireTime: nowSec + EXPIRATION, language: "zh-CN",
@@ -144,7 +177,7 @@
                 providerName: "彩云天气", readTime: nowSec, reportedTime: body.server_time, temporarilyUnavailable: false,
             },
             forecastStart: start, forecastEnd: end, minutes: minutes, summary: summary,
-            dry: summary.length === 1 && summary[0].clear === true,
+            conditions: conditions,
         };
     }
 
@@ -247,16 +280,23 @@
         p.ref(mt.field(5), p.string(md.providerLogo));
         p.ref(mt.field(6), p.string(md.providerName));
 
-        // condition：无降水时按 Apple 的 v3 无降水写法生成；有降水时留空（枚举未验证）
-        var conds = nh.dry ? [{ startTime: nh.summary[0].startTime }] : [];
+        // condition
+        var conds = nh.conditions;
         var cv = p.vector(conds.length);
         p.ref(nextHour.field(1), cv);
         conds.forEach(function (c, i) {
             var ct = p.table([
-                { slot: 0, type: "i32", value: c.startTime }, { slot: 1, type: "i32", value: 0 }, { slot: 2, type: "u8", value: V3.TOKEN_CLEAR },
-                { slot: 3, type: "u8", value: V3.CONDITION_CLEAR }, { slot: 4, type: "u8", value: V3.CONDITION_CLEAR },
+                { slot: 0, type: "i32", value: c.startTime }, { slot: 1, type: "i32", value: c.endTime },
+                { slot: 2, type: "u8", value: V3.TOKEN[c.token] }, { slot: 3, type: "u8", value: V3.CONDITION[c.begin] },
+                { slot: 4, type: "u8", value: V3.CONDITION[c.end] }, { slot: 5, type: "off" },
             ]);
             p.ref(cv + 4 + 4 * i, ct.pos);
+            var pv = p.vector(c.params.length);
+            p.ref(ct.field(5), pv);
+            c.params.forEach(function (q, j) {
+                var pt = p.table([{ slot: 0, type: "u8", value: V3.PARAM[q[0]] }, { slot: 1, type: "i32", value: q[1] }]);
+                p.ref(pv + 4 + 4 * j, pt.pos);
+            });
         });
 
         // summary
@@ -265,7 +305,7 @@
         nh.summary.forEach(function (s, i) {
             var st = p.table([
                 { slot: 0, type: "i32", value: s.startTime }, { slot: 1, type: "i32", value: s.endTime || 0 },
-                { slot: 2, type: "u8", value: PRECIPITATION_TYPE[s.condition] || 0 }, { slot: 3, type: "u8", value: s.precipitationChance },
+                { slot: 2, type: "u8", value: V3.SUMMARY[s.condition] || 0 }, { slot: 3, type: "u8", value: s.precipitationChance },
                 { slot: 4, type: "f32", value: s.precipitationIntensity },
             ]);
             p.ref(sv + 4 + 4 * i, st.pos);
@@ -327,7 +367,7 @@
                 var nh = fromColorfulClouds(JSON.parse(data || "{}"), Math.floor(Date.now() / 1000));
                 var out = spliceNextHour(src, nh);
                 if (!out) return pass("无需注入");
-                log("injected minutes=" + nh.minutes.length + " summary=" + nh.summary.length + " dry=" + nh.dry);
+                log("injected minutes=" + nh.minutes.length + " summary=" + nh.summary.length + " conditions=" + nh.conditions.length);
                 $done({ bodyBytes: out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) });
             } catch (e) {
                 pass("处理失败: " + (e && e.message || e));
