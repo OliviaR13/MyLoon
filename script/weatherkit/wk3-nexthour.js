@@ -1,9 +1,12 @@
 /*
- * WeatherKit WK3（iOS / macOS 27.3 beta，/api/v3/weather/）下一小时降水补全 · 实验版 0.2.0
+ * WeatherKit WK3（iOS / macOS 27.3 beta，/api/v3/weather/）下一小时降水补全 · 实验版 0.2.1
  *
  * 苹果在部分地区（如中国大陆）不返回 forecastNextHour。本脚本在 v3 响应缺少该数据时，
  * 用彩云天气的分钟级降水预报生成，并把它作为第 5 号根数据槽插入响应；其他数据原样保留。
  * 生成逻辑（分钟、摘要、条件）移植自 NSRingo/WeatherKit v3.3.2（Apache-2.0）。
+ *
+ * 0.2.1：App 会单独发只请求 forecastNextHour 的请求，苹果对国内返回 12 字节的空根表，
+ * 旧版把空根表当成异常放行，现已支持。
  *
  * 已验证（来自真实 v3 样本）：下一小时数据位于 v3 根表第 5 槽，其表结构与 v2 相同；
  * 无降水与「正在下雨、之后停」两种真实样本的枚举取值（见下方 V3 常量）。
@@ -242,7 +245,7 @@
         var rootVt = rootPos - dv.getInt32(rootPos, true);
         if (rootVt < 0 || rootVt + 4 > src.length) throw new Error("根 vtable 无效");
         var vsize = dv.getUint16(rootVt, true), nslots = (vsize - 4) / 2;
-        if (nslots < NEXTHOUR_SLOT || nslots > 40) throw new Error("根槽数量异常: " + nslots);
+        if (nslots < 0 || nslots > 40) throw new Error("根槽数量异常: " + nslots);
         var old = [];
         for (var i = 0; i < nslots; i++) {
             var off = dv.getUint16(rootVt + 4 + 2 * i, true);
