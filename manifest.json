@@ -3,7 +3,7 @@
   "description": "OliviaR13 的 Loon 插件合集与一键安装盒子",
   "repository": "https://github.com/OliviaR13/MyLoon",
   "rawBase": "https://raw.githubusercontent.com/OliviaR13/MyLoon/main/",
-  "generatedAt": "2026-12-01T06:22:47.534463+00:00",
+  "generatedAt": "2026-12-01T13:59:10.094561+00:00",
   "plugins": [
     {
       "id": "DeepL",
@@ -221,26 +221,6 @@
       "homepage": "https://www.github.com/OliviaR13",
       "icon": "https://www.google.com/s2/favicons?sz=128&domain=x.com",
       "description": "将 Twitter/X（网页版、App、图片视频 CDN、短链服务）相关域名统一走 PROXY 策略。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。"
-    },
-    {
-      "id": "WeatherKit",
-      "name": "WeatherKit 天气增强",
-      "file": "plugin/WeatherKit.plugin",
-      "version": "3.3.2-wk3.1",
-      "author": "@NSRingo",
-      "category": "功能增强",
-      "tags": [
-        "功能增强"
-      ],
-      "mitm": true,
-      "script": true,
-      "args": true,
-      "rule": true,
-      "proxy": false,
-      "date": "2026-11-30",
-      "homepage": "https://NSRingo.github.io/guide/Weather/weather-kit",
-      "icon": "https://developer.apple.com/assets/elements/icons/weatherkit/weatherkit-128x128.png",
-      "description": "脚本版（官方 v3.3.2）：在本机用脚本处理 iOS / macOS 天气 App 的天气数据，解锁全部天气功能，并可修改空气质量、下一小时降水、天气与天气预警数据，不经过第三方服务端点。支持彩云天气、和风天气、WAQI 等数据源，使用前请在插件设置中填写对应的 API 令牌。需要开启 MITM 并信任证书；请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前。关于 iOS / macOS 27.3 beta 起使用的 /api/v3/weather/（WK3）：官方 v3.3.2 不支持，本仓库额外加入了实验性的 v3 下一小时降水脚本（彩云天气，仅支持无降水与雨），空气质量、天气预警、天气数据替换在 v3 上暂未适配。脚本与规则来自 iRingo / NSRingo WeatherKit（Apache-2.0），原作者 VirgilClyne、WordlessEcho、001、hhh2210，本插件仅整理为本仓库格式并补充 v3 下一小时支持。"
     },
     {
       "id": "WeatherKit_v4",
