@@ -3,7 +3,7 @@
   "description": "OliviaR13 的 Loon 插件合集与一键安装盒子",
   "repository": "https://github.com/OliviaR13/MyLoon",
   "rawBase": "https://raw.githubusercontent.com/OliviaR13/MyLoon/main/",
-  "generatedAt": "2026-11-30T18:29:24.199877+00:00",
+  "generatedAt": "2026-12-01T06:22:47.534463+00:00",
   "plugins": [
     {
       "id": "DeepL",
@@ -166,13 +166,13 @@
       "id": "Spotify",
       "name": "Spotify 自选节点",
       "file": "plugin/Spotify.plugin",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "author": "OliviaR13",
       "category": "代理分流",
       "tags": [
         "代理分流"
       ],
-      "mitm": false,
+      "mitm": true,
       "script": false,
       "args": false,
       "rule": true,
@@ -180,7 +180,7 @@
       "date": "2026-12-01",
       "homepage": "https://www.github.com/OliviaR13",
       "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Spotify.png",
-      "description": "Spotify 分流：官方站点、API、登录、短链等控制类请求走 PROXY 策略；音频流、封面图片、Canvas 视频等媒体 CDN 直连，节省机场流量。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。若直连后出现歌曲卡顿、无法播放，把下方「媒体流直连」段落整段删除即可恢复全部走代理。"
+      "description": "Spotify 分流：官方站点、API、登录、短链等控制类请求走 PROXY 策略；音频流、封面图片、Canvas 视频等媒体 CDN 直连，节省机场流量。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。若直连后出现歌曲卡顿、无法播放，把下方「媒体流直连」段落整段删除即可恢复全部走代理。本版本对 spclient API 域名开启 MITM（仅解密、不改写任何内容），用于抓包排查；需在 Loon 中安装并信任证书、开启 MITM。排查完毕可把文末 [MITM] 段落整段删除。"
     },
     {
       "id": "Spotify_premium",
