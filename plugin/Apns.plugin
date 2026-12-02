@@ -1,0 +1,25 @@
+#!name = 苹果APNs推送
+#!desc = 将苹果 APNs 推送相关域名与 IP 段（push.apple.com、akadns.net、apple.com.edgekey.net 及 17.x 段）统一走 PROXY 策略，用于修复通知延迟或收不到的问题。规则原作者 @ttyyss2233，本插件仅由 Shadowrocket 模块移植为 Loon 格式，规则版权归原作者所有。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。设置完成后请开关一次飞行模式，断开所有已建立的连接才会生效。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。
+#!tag = 推送修复
+#!system = iOS
+#!author = @ttyyss2233
+#!version = 1.0.0
+#!date = 2026-12-02
+#!homepage = https://github.com/ttyyss2233/Tool
+#!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png
+
+[Rule]
+DOMAIN-SUFFIX,push.apple.com,PROXY
+DOMAIN-SUFFIX,akadns.net,PROXY
+DOMAIN-KEYWORD,apple.com.edgekey.net,PROXY
+
+IP-CIDR,17.249.0.0/16,PROXY,no-resolve
+IP-CIDR,17.252.0.0/16,PROXY,no-resolve
+IP-CIDR,17.57.144.0/22,PROXY,no-resolve
+IP-CIDR,17.188.128.0/18,PROXY,no-resolve
+IP-CIDR,17.188.20.0/23,PROXY,no-resolve
+
+IP-CIDR6,2620:149:a44::/48,PROXY,no-resolve
+IP-CIDR6,2403:300:a42::/48,PROXY,no-resolve
+IP-CIDR6,2403:300:a51::/48,PROXY,no-resolve
+IP-CIDR6,2a01:b740:a42::/48,PROXY,no-resolve
