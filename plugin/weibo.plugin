@@ -1,13 +1,24 @@
-#!name = 微博增强｜属地分流 · 来源机型 · 超话签到
-#!desc = ① 属地分流：仅 api.weibo.cn（微博 IP 属地判定域名）走代理，其余流量不受影响。② 来源机型：自定义发博、评论、转发时显示的来源机型，插件设置中可选 iPhone 11 至 iPhone 18 Pro Max 等共 32 款。切换机型后，请到微博「微博来源」中重新选择一次。③ 超话签到：每天定时给关注的全部超话自动签到，错过会补签，失败会重试，签到时间可在插件设置中修改。首次使用请在状态页扫码登录（Loon 开启时用 Safari 打开 http://weibo-checkin.loon/），页内可查看签到进度与记录、跳过指定超话。需要 Loon 3.5.1 (983) 及以上（使用新版 Script 语法）。
-#!tag = IP 属地,功能增强,签到
+#!name = 微博增强｜属地分流 · 来源机型 · 超话签到 · 去广告
+#!desc = ① 属地分流：仅 api.weibo.cn（微博 IP 属地判定域名）走代理，其余流量不受影响。② 来源机型：自定义发博、评论、转发时显示的来源机型，插件设置中可选 iPhone 11 至 iPhone 18 Pro Max 等共 32 款。切换机型后，请到微博「微博来源」中重新选择一次。③ 超话签到：每天定时给关注的全部超话自动签到，错过会补签，失败会重试，签到时间可在插件设置中修改。首次使用请在状态页扫码登录（Loon 开启时用 Safari 打开 http://weibo-checkin.loon/），页内可查看签到进度与记录、跳过指定超话。④ 去广告：整合 @ddgksf2013 的微博去广告规则（开屏、推荐流广告、搜索与发现推荐等），并屏蔽推荐流顶部的直播条。需要 Loon 3.5.1 (983) 及以上（使用新版 Script 语法）。
+#!tag = IP 属地,功能增强,签到,去广告
 #!system = iOS
 #!loon_version = 3.5.1(983)
 #!author = @OliviaR13
 #!homepage = http://weibo-checkin.loon/
 #!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Weibo.png
-#!date = 2026-11-07
-#!version = 2.16.1
+#!date = 2026-12-03
+#!version = 2.17.0
+
+# ---------------------------------------------------------------------------
+# 去广告规则来源（转载声明）
+# 转自 ddgksf2013/Rewrite：AdBlock/WeiboAds.conf（V2.0.114，2025-09-16）
+#   https://github.com/ddgksf2013/Rewrite
+# 原作者 @ddgksf2013（墨鱼手记，https://t.me/ddgksf2021），贡献者 @zmqcherish
+# 原文件注明「如需引用请注明出处」，该仓库未提供 LICENSE，版权归原作者所有
+# 响应处理脚本 weibo_json.js 直接引用原作者的地址，未复制到本仓库
+# 本插件改动：转换为 Loon 语法；推荐流顶部直播条改为返回合法的空列表；
+#             未转换仅国际版使用的 weibo_search_info / weibo_search_topic 两条整体替换规则
+# ---------------------------------------------------------------------------
 
 [Argument]
 ENABLE = switch,true,tag=启用来源机型,desc=开启后改写发博、评论、转发的来源机型。关闭后恢复真实机型，需到微博「微博来源」中重新选择
@@ -20,6 +31,32 @@ DEBUG = switch,false,tag=调试日志,desc=在 Loon 日志中显示脚本的执�
 
 [Rule]
 DOMAIN, api.weibo.cn,PROXY
+# 去广告（转自 ddgksf2013）
+DOMAIN, sdkapp.uve.weibo.com,DIRECT
+DOMAIN, adstrategy.biz.weibo.com,REJECT
+DOMAIN-SUFFIX, api.touch-moblie.com,REJECT
+
+[Rewrite]
+# 推荐流顶部直播条：接口返回直播列表，改为返回空列表（路径 /2/live/media_homelist，兼容 /2/!/live/media_homelist）
+^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/(!\/)?live\/media_homelist response-body-json-jq '.data = []'
+# 去广告（转自 ddgksf2013）
+^https?:\/\/api\.weibo\.cn\/\d\/statuses\/container_positive reject-200
+^https?:\/\/api\.weibo\.cn\/\d\/push\/info reject-200
+^https?:\/\/api\.weibo\.cn\/\d\/ug\/checkin\/stream response-body-json-jq '.items |= map(select(.category != "card"))'
+^https?:\/\/api\.weibo\.cn\/.*account\/recommend_interesttags reject-dict
+^https?:\/\/api\.weibo\.cn\/.*finder\/searchbarchange reject-200
+^https?:\/\/api\.weibo\.cn\/\d\/ad\/preload reject-dict
+^https?:\/\/api\.weibo\.cn\/\d\/profile\/recommend_popuser reject-dict
+^https?:\/\/boot.*weibo\.com\/v\d\/ad\/realtime reject-200
+^https?:\/\/api\.weibo\.cn\/.*discovery_home_bottom_getdotinfo reject-dict
+^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/push\/daily reject-dict
+^https?:\/\/(preload-click|preload-impression)\.uve\.weibo\.com\/(interface\/wbpullad\/wbpullad_click\.php|wbapplua\/get_wbpullad_log\.lua) reject
+^https?:\/\/sdkapp\.uve\.weibo\.com\/interface\/sdk\/sdkconfig\.php reject
+^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/hot\/hours_spotlight reject-dict
+# 国际版
+^https?:\/\/api\.weibo\.cn\/\d\/cardlist\?v_f=.*Weibo_intl reject-dict
+^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?a=hot_search_users reject-dict
+^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/ad\/weibointl\? reject-dict
 
 [Script]
 request if ${url} ~= /^https?:\/\/api\.weibo\.cn\/2\/(device\/|statuses\/(send|update|repost)|comments\/(create|reply))/i then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/weibo/weibo_device.js", {${ENABLE}, ${MODEL}, ${DEBUG}}) with enable=${ENABLE}, tag="微博机型伪装", timeout=10, requires_body=true
@@ -28,5 +65,30 @@ cron ${CRON} then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/ref
 generic then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/weibo/weibo_checkin.js", {${CHECKIN}, ${NOTIFY}, ${DEBUG}}) with enable=${CHECKIN}, tag="微博超话-立即签到", timeout=300
 generic then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/weibo/weibo_checkin.js", {${CHECKIN}, ${NOTIFY}, ${DEBUG}, ${TIME}}) with enable=${CHECKIN}, tag="微博超话-查看状态", timeout=10
 
+# 去广告（转自 ddgksf2013，响应处理脚本引用原作者地址）
+http-response ^https?:\/\/api\.weibo\.cn\/\d\/statuses\/container_detail script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/api\.weibo\.cn\/\d\/groups\/allgroups\/v\d script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/boot.*weibo\.com\/v\d\/ad\/preload script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/api\.weibo\.cn\/\d\/\w{5}\/(statuses_unread_hot_timeline|timeline) script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/api\.weibo\.cn\/\d\/video\/tiny_stream_mid_detail script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/\w{5}\/cardlist script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https://api\.weibo\.cn/2/!/client/light_skin script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https://new\.vip\.weibo\.cn/littleskin/preview script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/(searchall|page\?|0flowpage) script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/statuses/(unread_)?friends(/|_)timeline script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/groups/timeline script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/statuses/(container_timeline|unread_hot_timeline|extend|video_mixtimeline|unread_topic_timeline) script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/profile/(me|container_timeline) script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/video/(community_tab|remind_info|tiny_stream_video_list) script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/search/(finder|container_timeline|container_discover) script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/(checkin/show|container/get_item) script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/cardlist script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?a=open_app script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php.*get_coopen_ads script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?://(sdk|wb)app\.uve\.weibo\.com(/interface/sdk/sdkad.php|/wbapplua/wbpullad.lua) script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php.*a=trends script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?a=user_center script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+http-response ^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?a=search_topic script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
+
 [MITM]
-hostname = api.weibo.cn
+hostname = api.weibo.cn, api.weibo.*, *.api.weibo.*, mapi.weibo.*, *.uve.weibo.com, new.vip.weibo.cn, boot.biz.weibo.com
