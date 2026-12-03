@@ -3,11 +3,11 @@
 #!tag = IP 属地,功能增强,签到,去广告
 #!system = iOS
 #!loon_version = 3.5.1(983)
-#!author = @OliviaR13
+#!author = @OliviaR13, @ddgksf2013, @zmqcherish
 #!homepage = http://weibo-checkin.loon/
 #!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Weibo.png
 #!date = 2026-12-03
-#!version = 2.17.1
+#!version = 2.17.2
 
 # ---------------------------------------------------------------------------
 # 去广告规则来源（转载声明）
@@ -63,7 +63,7 @@ generic then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/hea
 generic then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/weibo/weibo_checkin.js", {${CHECKIN}, ${NOTIFY}, ${DEBUG}, ${TIME}}) with enable=${CHECKIN}, tag="微博超话-查看状态", timeout=10
 
 # 首页顶部直播条（/2/live/media_homelist）清空、签到卡片（/2/ug/checkin/stream）去除，自带脚本
-http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/(!\/)?(live\/media_homelist|ug\/checkin\/stream) script-path=https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/weibo-adblock/script/weibo/weibo_clean.js, requires-body=true, timeout=10, tag=微博直播条屏蔽
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/(!\/)?(live\/media_homelist|ug\/checkin\/stream) script-path=https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/weibo/weibo_clean.js, requires-body=true, timeout=10, tag=微博直播条屏蔽
 # 去广告（转自 ddgksf2013，响应处理脚本引用原作者地址）
 http-response ^https?:\/\/api\.weibo\.cn\/\d\/statuses\/container_detail script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
 http-response ^https?:\/\/api\.weibo\.cn\/\d\/groups\/allgroups\/v\d script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
