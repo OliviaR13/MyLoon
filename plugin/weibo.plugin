@@ -7,7 +7,7 @@
 #!homepage = http://weibo-checkin.loon/
 #!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Weibo.png
 #!date = 2026-12-03
-#!version = 2.17.0
+#!version = 2.17.1
 
 # ---------------------------------------------------------------------------
 # 去广告规则来源（转载声明）
@@ -16,7 +16,7 @@
 # 原作者 @ddgksf2013（墨鱼手记，https://t.me/ddgksf2021），贡献者 @zmqcherish
 # 原文件注明「如需引用请注明出处」，该仓库未提供 LICENSE，版权归原作者所有
 # 响应处理脚本 weibo_json.js 直接引用原作者的地址，未复制到本仓库
-# 本插件改动：转换为 Loon 语法；推荐流顶部直播条改为返回合法的空列表；
+# 本插件改动：转换为 Loon 语法；首页顶部直播条改用自带脚本 weibo_clean.js 返回空列表；
 #             未转换仅国际版使用的 weibo_search_info / weibo_search_topic 两条整体替换规则
 # ---------------------------------------------------------------------------
 
@@ -37,12 +37,9 @@ DOMAIN, adstrategy.biz.weibo.com,REJECT
 DOMAIN-SUFFIX, api.touch-moblie.com,REJECT
 
 [Rewrite]
-# 推荐流顶部直播条：接口返回直播列表，改为返回空列表（路径 /2/live/media_homelist，兼容 /2/!/live/media_homelist）
-^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/(!\/)?live\/media_homelist response-body-json-jq '.data = []'
 # 去广告（转自 ddgksf2013）
 ^https?:\/\/api\.weibo\.cn\/\d\/statuses\/container_positive reject-200
 ^https?:\/\/api\.weibo\.cn\/\d\/push\/info reject-200
-^https?:\/\/api\.weibo\.cn\/\d\/ug\/checkin\/stream response-body-json-jq '.items |= map(select(.category != "card"))'
 ^https?:\/\/api\.weibo\.cn\/.*account\/recommend_interesttags reject-dict
 ^https?:\/\/api\.weibo\.cn\/.*finder\/searchbarchange reject-200
 ^https?:\/\/api\.weibo\.cn\/\d\/ad\/preload reject-dict
@@ -65,6 +62,8 @@ cron ${CRON} then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/ref
 generic then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/weibo/weibo_checkin.js", {${CHECKIN}, ${NOTIFY}, ${DEBUG}}) with enable=${CHECKIN}, tag="微博超话-立即签到", timeout=300
 generic then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/weibo/weibo_checkin.js", {${CHECKIN}, ${NOTIFY}, ${DEBUG}, ${TIME}}) with enable=${CHECKIN}, tag="微博超话-查看状态", timeout=10
 
+# 首页顶部直播条（/2/live/media_homelist）清空、签到卡片（/2/ug/checkin/stream）去除，自带脚本
+http-response ^https?:\/\/m?api\.weibo\.c(n|om)\/\d\/(!\/)?(live\/media_homelist|ug\/checkin\/stream) script-path=https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/weibo-adblock/script/weibo/weibo_clean.js, requires-body=true, timeout=10, tag=微博直播条屏蔽
 # 去广告（转自 ddgksf2013，响应处理脚本引用原作者地址）
 http-response ^https?:\/\/api\.weibo\.cn\/\d\/statuses\/container_detail script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
 http-response ^https?:\/\/api\.weibo\.cn\/\d\/groups\/allgroups\/v\d script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=true, timeout=30, tag=微博去广告
