@@ -13,6 +13,7 @@
    - js/seek-feel.js    搜索框的手感：靠近偏移、按下先让一下、打字时放大镜加粗（Bencho Search，不含展开收起）
    - js/watcher.js      会看着你的小方块：空状态和「关于」卡片（Bencho Eye tracker）
    - js/verify-cells.js 人机验证等待时的四个格子，通过后融合成胶囊（Bencho One-time code）
+   - js/glass.js        液态玻璃外观、按压高光与安装波纹（styles/glass.css）
    - js/manifest.js     Cloudflare Turnstile 人机验证与清单加载
    - js/settings.js     设置面板：主题、卡片显示项、全屏与双列布局、恢复默认设置
    - js/account.js      GitHub / Google 账号登录与收藏/偏好云端同步
@@ -28,6 +29,7 @@ import { initSettings } from "./js/settings.js";
 import { initPullToRefresh } from "./js/pull.js";
 import { initAccount } from "./js/account.js";
 import { load } from "./js/manifest.js";
+import { initGlass } from "./js/glass.js";
 
 /* 每个初始化各自兜底：任何一个功能出错，只影响它自己，不会让后面的 load()（人机验证 + 清单）跟着不执行。
    之前正是一行 els.refresh.addEventListener 抛错，让整个页面停在「请完成人机验证…」。 */
@@ -47,6 +49,7 @@ run("watcher", () => {
 run("settings", initSettings);
 run("pull", initPullToRefresh);
 run("account", initAccount);
+run("glass", initGlass);
 
 els.refresh?.addEventListener("click", () => load(true));
 load();

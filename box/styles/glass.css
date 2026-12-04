@@ -1,0 +1,56 @@
+/* 液态玻璃外观层（由 js/glass.js 挂载）：只叠加材质和手感，布局与原有动效不变。删掉 app.js 里的 initGlass 即可整体关闭。 */
+:root{--lg-hi:rgb(255 255 255 / .75);--lg-fill:rgb(255 255 255 / .55)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lg-hi:rgb(255 255 255 / .22);--lg-fill:rgb(255 255 255 / .1)}}
+:root[data-theme="dark"]{--lg-hi:rgb(255 255 255 / .22);--lg-fill:rgb(255 255 255 / .1)}
+
+/* Press：按下时鼓起，手指处亮起 */
+.btn:active:not(:disabled){transform:scale(1.04);
+  background-image:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgb(255 255 255 / .38),transparent 70%)}
+
+/* Travel：页签的下划线变成滑动的玻璃透镜；单列/双列切换同一材质 */
+.tabs{isolation:isolate;border-bottom-color:transparent}
+.tabs .tab{border-bottom-color:transparent}
+.tabs.has-ind .tab-ind{top:2px;bottom:4px;height:auto;margin:0 -10px;z-index:-1;border-radius:999px;background:var(--lg-fill);
+  box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--ap-line),0 4px 14px rgb(var(--shadow) / .14)}
+.opt2,.opt2::before,.opt2 button{border-radius:999px}
+.opt2::before{box-shadow:inset 0 1px 0 var(--lg-hi),0 2px 8px rgb(var(--shadow) / .22)}
+
+/* Flip：按住开关时滑块鼓成透明玻璃（用 scale，不覆盖原有的 translate / 液体拉伸） */
+.switch::after{transition:transform .35s var(--spring),scale .25s var(--spring),background-color .2s}
+.switch:active::after{scale:1.35;background:rgb(255 255 255 / .45);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .9),0 3px 10px rgb(0 0 0 / .2)}
+
+/* Tick：复选框盖一层玻璃帽 */
+.del-box{box-shadow:inset 0 2px 0 var(--lg-hi),0 2px 6px rgb(var(--shadow) / .16)}
+
+/* Hold / Flow：卡片、分组和标签的玻璃边缘 */
+.detail :is(.d-meta,.d-intro,.d-notes),.sheet .group{box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--ap-line),0 10px 28px rgb(var(--shadow) / .12)}
+.chip{box-shadow:inset 0 1px 0 var(--lg-hi)}
+
+/* Grow：排序菜单的玻璃边缘 */
+.sort-menu[data-open="true"]{box-shadow:inset 0 1px 0 var(--lg-hi),0 14px 36px rgb(var(--shadow) / .18)}
+
+/* Rise：弹窗是磨砂玻璃，从下方升起（注销弹窗保留它自己的进出场） */
+.conflict-dialog::backdrop{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.conflict-card{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:var(--ap-filter);backdrop-filter:var(--ap-filter);
+  box-shadow:inset 0 1px 0 var(--lg-hi),0 18px 50px rgb(var(--shadow) / .28)}
+.conflict-dialog:not(.del-dialog)[open] .conflict-card{animation:lg-rise .42s var(--spring) both}
+@keyframes lg-rise{from{opacity:0;transform:translateY(18px) scale(.95)}}
+
+/* Part：展开的内容带一点回弹、从模糊变清晰 */
+.detail .d-fold[open]>.d-notes{animation:lg-clear .42s var(--spring)}
+@keyframes lg-clear{from{opacity:0;filter:blur(8px);transform:translateY(-8px) scale(.98)}}
+
+/* 安装波纹：按钮在「唤起中…」期间变绿；.btn 写两遍是为了盖过详情页的磨砂按钮样式 */
+.btn.btn.swap[data-wave][data-done]{background:#30d158;border-color:transparent;color:#04200c}
+.wave-layer{position:fixed;inset:0;z-index:99;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none}
+.wave-layer>i{position:absolute;border-radius:50%;
+  background:radial-gradient(closest-side,transparent 55%,rgb(0 150 70 / .55) 66%,rgb(53 186 0 / .8) 77%,rgb(140 235 90 / .85) 87%,rgb(196 255 120 / .8) 94%,transparent 100%)}
+
+html[data-reduce-motion] .btn:active:not(:disabled){transform:none}
+html[data-reduce-motion] .switch:active::after{scale:1}
+html[data-reduce-motion] :is(.conflict-card,.d-notes){animation:none!important}
+@media (prefers-reduced-motion:reduce){
+  .btn:active:not(:disabled){transform:none}
+  .switch:active::after{scale:1}
+  .conflict-card,.d-notes{animation:none!important}
+}
