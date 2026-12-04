@@ -40,12 +40,6 @@
 .detail .d-fold[open]>.d-notes{animation:lg-clear .42s var(--spring)}
 @keyframes lg-clear{from{opacity:0;filter:blur(8px);transform:translateY(-8px) scale(.98)}}
 
-/* 安装波纹：按钮在「唤起中…」期间变绿；.btn 写两遍是为了盖过详情页的磨砂按钮样式 */
-.btn.btn.swap[data-wave][data-done]{background:#30d158;border-color:transparent;color:#04200c}
-.wave-layer{position:fixed;inset:0;z-index:99;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none}
-.wave-layer>i{position:absolute;border-radius:50%;
-  background:radial-gradient(closest-side,transparent 55%,rgb(0 150 70 / .55) 66%,rgb(53 186 0 / .8) 77%,rgb(140 235 90 / .85) 87%,rgb(196 255 120 / .8) 94%,transparent 100%)}
-
 html[data-reduce-motion] .btn:active:not(:disabled){transform:none}
 html[data-reduce-motion] .switch:active::after{scale:1}
 html[data-reduce-motion] :is(.conflict-card,.d-notes){animation:none!important}
