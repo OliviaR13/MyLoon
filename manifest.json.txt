@@ -1,0 +1,473 @@
+{
+  "name": "MyLoon",
+  "description": "OliviaR13 的 Loon 插件合集与一键安装盒子",
+  "repository": "https://github.com/OliviaR13/MyLoon",
+  "rawBase": "https://raw.githubusercontent.com/OliviaR13/MyLoon/main/",
+  "generatedAt": "2026-12-03T04:52:32.563019+00:00",
+  "plugins": [
+    {
+      "id": "Apns",
+      "name": "苹果APNs推送",
+      "file": "plugin/Apns.plugin",
+      "version": "1.0.0",
+      "author": "@ttyyss2233",
+      "category": "推送修复",
+      "tags": [
+        "推送修复"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-12-02",
+      "homepage": "https://github.com/ttyyss2233/Tool",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png",
+      "description": "将苹果 APNs 推送相关域名与 IP 段（push.apple.com、akadns.net、apple.com.edgekey.net 及 17.x 段）统一走 PROXY 策略，用于修复通知延迟或收不到的问题。规则原作者 @ttyyss2233，本插件仅由 Shadowrocket 模块移植为 Loon 格式，规则版权归原作者所有。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。设置完成后请开关一次飞行模式，断开所有已建立的连接才会生效。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。"
+    },
+    {
+      "id": "DeepL",
+      "name": "DeepL 翻译",
+      "file": "plugin/DeepL.plugin",
+      "version": "1.0.0",
+      "author": "@OliviaR13",
+      "category": "功能增强",
+      "tags": [
+        "功能增强",
+        "翻译"
+      ],
+      "mitm": false,
+      "script": true,
+      "args": true,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-11-28",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://www.google.com/s2/favicons?sz=128&domain=deepl.com",
+      "description": "在本机提供一个 DeepL 翻译接口：请求 http://deepl.loon/?text=要翻译的文字&to=ZH 即返回译文，可配合 iOS 快捷指令、分享菜单或 Safari 书签使用；加 &format=json 返回 JSON，也可用 POST 提交。用 Safari 打开 http://deepl.loon/ 可直接翻译并查看本期用量。使用前请在插件设置中填写自己的 DeepL API Key（Free 的 Key 以 :fx 结尾，账号类型默认自动识别）。支持本地缓存，同一句话重复翻译不再消耗额度；可限制单次最大字符数，避免误触用完额度。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前；「代理指向的策略」可选节点或 DIRECT，按你访问 DeepL 的实际网络情况选择。API Key 保存在 Loon 本机设置中，分享插件前请勿带上。需要 Loon 3.5.1 (983) 及以上（使用新版 Script 语法）。"
+    },
+    {
+      "id": "Duolingo",
+      "name": "Duolingo Max 解锁",
+      "file": "plugin/Duolingo.plugin",
+      "version": null,
+      "author": "Takagivegeta",
+      "category": "其他",
+      "tags": [],
+      "mitm": true,
+      "script": true,
+      "args": false,
+      "rule": false,
+      "proxy": false,
+      "date": null,
+      "homepage": null,
+      "icon": null,
+      "description": "解锁 Duolingo Max 会员"
+    },
+    {
+      "id": "Gemini",
+      "name": "Gemini 自选节点",
+      "file": "plugin/Gemini.plugin",
+      "version": "1.0.0",
+      "author": "OliviaR13",
+      "category": "代理分流",
+      "tags": [
+        "代理分流"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-09-21",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Google.png",
+      "description": "将 Google Gemini（网页版、App、API、AI Studio）相关域名统一走 PROXY 策略。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。"
+    },
+    {
+      "id": "Google",
+      "name": "Google 自选节点",
+      "file": "plugin/Google.plugin",
+      "version": "1.0.0",
+      "author": "OliviaR13",
+      "category": "代理分流",
+      "tags": [
+        "代理分流"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-11-27",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Google.png",
+      "description": "将 Google（搜索、账号登录、Gmail、云端硬盘、地图、Play 商店、Chrome、Google API 与静态资源 CDN）相关域名统一走 PROXY 策略，并屏蔽 QUIC 让连接回落 TCP 更稳定。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。"
+    },
+    {
+      "id": "Local-Loopback",
+      "name": "Local Loopback",
+      "file": "plugin/Local-Loopback.plugin",
+      "version": null,
+      "author": "MyLoon",
+      "category": "其他",
+      "tags": [],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": false,
+      "proxy": false,
+      "date": null,
+      "homepage": null,
+      "icon": null,
+      "description": "用 Loon 替代 LocalDevVPN，为 SideStore / LiveContainer 提供 10.7.0.1 本地回环（需 Loon Build 1007+）"
+    },
+    {
+      "id": "MapKit_test_route",
+      "name": "Apple 地图配置 自选节点（测试）",
+      "file": "plugin/MapKit_test_route.plugin",
+      "version": "0.1.1",
+      "author": "OliviaR13",
+      "category": "代理分流",
+      "tags": [
+        "代理分流"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-11-30",
+      "homepage": "https://github.com/OliviaR13/MyLoon",
+      "icon": "https://developer.apple.com/assets/elements/icons/maps/maps-128x128.png",
+      "description": "实验性测试：iOS 27.2 beta 3 起 configuration.ls.apple.com 与 gspe35-ssl.ls.apple.com 被系统证书固定，MITM 改写已失效。本插件不做任何改写，只把 configuration.ls.apple.com 交给 PROXY 策略，看苹果服务器是否按来源 IP 返回国际版配置。安装后请在插件详情页的「代理指向的策略」中选择海外节点或策略组。使用前请先停用 iRingo Maps / MapKit 插件，并将本插件放在 GEOIP,CN,DIRECT 等国内直连规则之前。结论未经验证，参考 NSRingo/MapKit issue #26。"
+    },
+    {
+      "id": "Meta_AI",
+      "name": "Meta AI / Muse / Instagram 自选节点",
+      "file": "plugin/Meta_AI.plugin",
+      "version": "1.3.0",
+      "author": "OliviaR13",
+      "category": "代理分流",
+      "tags": [
+        "代理分流"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-11-18",
+      "homepage": "https://github.com/OliviaR13/MyLoon",
+      "icon": "https://www.google.com/s2/favicons?sz=128&domain=meta.ai",
+      "description": "将 Meta AI、Muse、Meta / Instagram 登录认证及关联 CDN 流量统一交给 PROXY 策略。PROXY 需在 Loon 插件映射中指定策略组；登录地理位置由 Meta 识别到的实际出口 IP 决定。"
+    },
+    {
+      "id": "Siri_AI",
+      "name": "Siri AI 分流",
+      "file": "plugin/Siri_AI.plugin",
+      "version": "1.0.0",
+      "author": "OliviaR13",
+      "category": "代理分流",
+      "tags": [
+        "代理分流"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-11-12",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://www.google.com/s2/favicons?sz=128&domain=apple.com",
+      "description": "为通过 GestaltX 或 Erosion-CN 开启 Siri AI（Apple Intelligence）的 iPhone 做网络分流，合并原「Siri ChatGPT 分流」与「Siri AI 资源下载分流」：① Siri / Apple Intelligence 核心与资格校验（guzzoni、smoot、api-siri-prod、seed.siri、ls.apple.com、wps.apple.com）；② Apple Relay 与 iCloud 网关（apple-relay、mask-api、gateway、probe、metrics、setup）；③ ChatGPT 扩展（OpenAI、ChatGPT 及登录验证域名）；④ 模型与依赖下载（gdmf、mesu、xp、swscan、swdist、swcdn、updates.cdn-apple.com、appldnld、aaplimg.com、cdn-apple.com）。以上全部走 PROXY 策略，本插件只做分流，不修改设备信息。适用系统：iOS / iPadOS 27.0–27.2、27.3 beta 1；iOS 26.x 无法写入 MobileGestalt，不适用。使用前请将系统地区设为美国，系统语言与 Siri 语言设为 English，商店登录美区账号。安装后请在插件详情页的「代理指向的策略」中选择稳定的美国节点或美国策略组，未选择时默认使用全局策略的第一个节点，不要使用香港或大陆出口，也不要频繁切换。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，并关闭 iRingo / NSRingo 等会劫持 Siri 请求的 MITM 插件。导入后请重启 Loon 并重启手机。下载域名列表为推测，若模型下载仍停滞，请在 Loon 请求日志中查看实际走过的 Apple 域名并补充。"
+    },
+    {
+      "id": "Spotify",
+      "name": "Spotify 自选节点",
+      "file": "plugin/Spotify.plugin",
+      "version": "1.2.2",
+      "author": "OliviaR13",
+      "category": "代理分流",
+      "tags": [
+        "代理分流"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-12-02",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Spotify.png",
+      "description": "Spotify 分流：官方站点、API、登录、短链等控制类请求走 PROXY 策略；音频流、封面图片、Canvas 视频等媒体 CDN 直连，节省机场流量。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。若直连后出现歌曲卡顿、无法播放，把下方「媒体流直连」段落整段删除即可恢复全部走代理。"
+    },
+    {
+      "id": "Spotify_premium",
+      "name": "Spotify 会员解锁",
+      "file": "plugin/Spotify_premium.plugin",
+      "version": "1.0.0",
+      "author": "@app2smile",
+      "category": "功能增强",
+      "tags": [
+        "功能增强"
+      ],
+      "mitm": true,
+      "script": true,
+      "args": false,
+      "rule": false,
+      "proxy": false,
+      "date": "2026-10-07",
+      "homepage": "https://github.com/app2smile/rules",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Spotify.png",
+      "description": "解锁 Spotify Premium 会员。脚本原作者 @app2smile，本插件仅移植为 Loon 格式，脚本版权归原作者所有。使用前请在 Loon 中开启 MITM 并信任证书。"
+    },
+    {
+      "id": "Twitter",
+      "name": "推特 自选节点",
+      "file": "plugin/Twitter.plugin",
+      "version": "1.0.0",
+      "author": "OliviaR13",
+      "category": "代理分流",
+      "tags": [
+        "代理分流"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-09-23",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://www.google.com/s2/favicons?sz=128&domain=x.com",
+      "description": "将 Twitter/X（网页版、App、图片视频 CDN、短链服务）相关域名统一走 PROXY 策略。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。"
+    },
+    {
+      "id": "WeatherKit_v4",
+      "name": "WeatherKit 天气增强 (v4 · iOS 27.3)",
+      "file": "plugin/WeatherKit_v4.plugin",
+      "version": "4.0.0-beta4",
+      "author": "@NSRingo",
+      "category": "功能增强",
+      "tags": [
+        "功能增强"
+      ],
+      "mitm": true,
+      "script": true,
+      "args": true,
+      "rule": true,
+      "proxy": false,
+      "date": "2026-11-30",
+      "homepage": "https://NSRingo.github.io/guide/Weather/weather-kit",
+      "icon": "https://developer.apple.com/assets/elements/icons/weatherkit/weatherkit-128x128.png",
+      "description": "官方 NSRingo/WeatherKit v4.0.0-beta4：完整适配 iOS / macOS 27.3 beta 的 WK3 接口（/api/v3/weather/），支持当前天气、逐日、逐小时、未来一小时降水、天气预警、空气质量，同时兼容 v1 / v2。脚本为官方发行包原样副本，托管在本仓库。使用前请在插件设置中填写对应 API 令牌，需要开启 MITM 并信任证书；请将本插件放在 GEOIP,CN,DIRECT 等国内直连规则之前。不要和 WeatherKit.plugin（v3.3.2 旧版）同时启用。脚本与规则来自 iRingo / NSRingo WeatherKit（Apache-2.0）。"
+    },
+    {
+      "id": "YouTube",
+      "name": "YouTube 自选节点",
+      "file": "plugin/YouTube.plugin",
+      "version": "1.0.0",
+      "author": "OliviaR13",
+      "category": "代理分流",
+      "tags": [
+        "代理分流"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-10-08",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://www.google.com/s2/favicons?sz=128&domain=youtube.com",
+      "description": "将 YouTube(网页版、App、视频流 CDN、图片头像、嵌入播放器)相关域名统一走 PROXY 策略,并屏蔽 QUIC 让视频回落 TCP 更稳定。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点,未选择时默认使用全局策略的第一个节点。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前,否则规则可能被提前匹配而失效。"
+    },
+    {
+      "id": "blued",
+      "name": "Blued 推送修复",
+      "file": "plugin/blued.plugin",
+      "version": "2.0.0",
+      "author": "OliviaR13",
+      "category": "推送修复",
+      "tags": [
+        "推送修复"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": false,
+      "date": "2026-10-31",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/OliviaR13/MyLoon/main/icon/blued.png",
+      "description": "让 Blued 的接口、长连接、个推推送通道和苹果推送(APNs)全部直连，避免被广告拦截、HTTPDNS 拦截或兜底代理影响，解决连上 Loon 后收不到消息通知的问题。请将本插件放在 Block_HTTPDNS、BlockAdvertisers 等拦截类插件之前（建议 pin=true）。"
+    },
+    {
+      "id": "douyin_ip",
+      "name": "抖音 自选节点",
+      "file": "plugin/douyin_ip.plugin",
+      "version": "1.9.6",
+      "author": "@OliviaR13",
+      "category": "IP 属地",
+      "tags": [
+        "IP 属地"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-09-24",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TikTok_1.png",
+      "description": "仅代理抖音 App 中承载 IP 属地/风控判定信号的接口，Feed、图片、直播与点播视频等媒体 CDN 直连，不占用代理流量。规则仅涉及抖音相关域名，不影响其他 App。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。同时请确认本插件排在其他同类规则集之前加载，避免被未设置直连例外的同名规则先行匹配。"
+    },
+    {
+      "id": "iCloud_Direct",
+      "name": "iCloud 直连",
+      "file": "plugin/iCloud_Direct.plugin",
+      "version": "1.0.0",
+      "author": "OliviaR13",
+      "category": "直连分流",
+      "tags": [
+        "直连分流"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": false,
+      "date": "2026-11-16",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://www.google.com/s2/favicons?sz=128&domain=icloud.com",
+      "description": "将 iCloud 照片、云盘、备份与同步相关域名设为 DIRECT 直连，不经过代理节点，避免后台同步消耗节点流量。请将本插件放在其他代理规则和 FINAL 之前；与「Siri AI 分流」同时使用时，请放在它之后。"
+    },
+    {
+      "id": "iOS_update_speedup",
+      "name": "iOS 更新加速",
+      "file": "plugin/iOS_update_speedup.plugin",
+      "version": "1.1.0",
+      "author": "OliviaR13",
+      "category": "加速",
+      "tags": [
+        "加速"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": false,
+      "date": "2026-11-04",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png",
+      "description": "iOS/iPadOS 系统更新下载加速：将 Apple 更新下载域名的 DNS 交给阿里 DNS（223.5.5.5）解析，拿到国内就近 CDN 节点，并强制直连。需要 Loon 3.5.0 及以上；建议放在其他分流规则之前，下载更新时不要同时走代理。"
+    },
+    {
+      "id": "outlook",
+      "name": "Outlook 登录修复",
+      "file": "plugin/outlook.plugin",
+      "version": "1.0.0",
+      "author": "OliviaR13",
+      "category": "登录修复",
+      "tags": [
+        "登录修复"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": false,
+      "date": "2026-09-10",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Microsoft.png",
+      "description": "对 Microsoft / Outlook 认证相关域名直连，并跳过 MITM 解密，用于处理登录窗口反复弹出的问题。"
+    },
+    {
+      "id": "qianwen_gemini",
+      "name": "Siri to Gemini",
+      "file": "plugin/qianwen_gemini.plugin",
+      "version": "3.3.4",
+      "author": "@OliviaR13",
+      "category": "AI",
+      "tags": [
+        "AI",
+        "Siri",
+        "功能增强"
+      ],
+      "mitm": true,
+      "script": true,
+      "args": true,
+      "rule": true,
+      "proxy": false,
+      "date": "2026-11-19",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Google.png",
+      "description": "将 Siri 请求交由 Google Gemini API 处理，并转换为兼容响应格式。支持文本对话、连续追问、相机识图、写作工具、文件问答（PDF、图片、音视频、文本）、联网搜索及自定义模型，网络请求遵循 Loon 当前配置规则，不使用千问作为上游或备用服务，并拦截千问 App 的统计上报。"
+    },
+    {
+      "id": "rednotebook_ip",
+      "name": "小红书 自选节点",
+      "file": "plugin/rednotebook_ip.plugin",
+      "version": "1.0.0",
+      "author": "@OliviaR13",
+      "category": "IP 属地",
+      "tags": [
+        "IP 属地"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-09-25",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png",
+      "description": "仅代理小红书 App 中承载 IP 属地/风控判定信号的接口（含经纬度参数的推荐接口、设备指纹注册接口、打点上报接口），Feed、图片、头像、视频等媒体 CDN 直连，不占用代理流量。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。"
+    },
+    {
+      "id": "siri_ai_bridge",
+      "name": "Siri AI Bridge",
+      "file": "plugin/siri_ai_bridge.plugin",
+      "version": "3.1.0",
+      "author": "@OliviaR13",
+      "category": "AI",
+      "tags": [
+        "AI",
+        "Siri",
+        "功能增强"
+      ],
+      "mitm": true,
+      "script": true,
+      "args": true,
+      "rule": true,
+      "proxy": false,
+      "date": "2026-11-09",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/AI.png",
+      "description": "将 Siri 请求转换为通用 AI API 请求，支持 Gemini、OpenAI、Anthropic 及 OpenAI 兼容接口，并将响应转换为 Siri 可识别格式。同时拦截千问 App 的统计上报。支持文本对话、连续追问、相机识图、写作工具、文件问答（PDF、图片、文本；音视频仅 Gemini）及联网搜索（Gemini、Anthropic），网络请求遵循 Loon 当前配置规则。"
+    },
+    {
+      "id": "weibo",
+      "name": "微博增强｜属地分流 · 来源机型 · 超话签到 · 去广告",
+      "file": "plugin/weibo.plugin",
+      "version": "2.17.2",
+      "author": "@OliviaR13, @ddgksf2013, @zmqcherish",
+      "category": "IP 属地",
+      "tags": [
+        "IP 属地",
+        "功能增强",
+        "签到",
+        "去广告"
+      ],
+      "mitm": true,
+      "script": true,
+      "args": true,
+      "rule": true,
+      "proxy": true,
+      "date": "2026-12-03",
+      "homepage": "http://weibo-checkin.loon/",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Weibo.png",
+      "description": "① 属地分流：仅 api.weibo.cn（微博 IP 属地判定域名）走代理，其余流量不受影响。② 来源机型：自定义发博、评论、转发时显示的来源机型，插件设置中可选 iPhone 11 至 iPhone 18 Pro Max 等共 32 款。切换机型后，请到微博「微博来源」中重新选择一次。③ 超话签到：每天定时给关注的全部超话自动签到，错过会补签，失败会重试，签到时间可在插件设置中修改。首次使用请在状态页扫码登录（Loon 开启时用 Safari 打开 http://weibo-checkin.loon/），页内可查看签到进度与记录、跳过指定超话。④ 去广告：整合 @ddgksf2013 的微博去广告规则（开屏、推荐流广告、搜索与发现推荐等），并屏蔽推荐流顶部的直播条。需要 Loon 3.5.1 (983) 及以上（使用新版 Script 语法）。"
+    }
+  ]
+}
