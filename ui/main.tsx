@@ -1,0 +1,171 @@
+// 把原版 liquid-glass 组件接到 Loon Box 现有的 DOM 上。
+// 原有元素仍是唯一的状态来源和事件入口（只是隐藏），业务逻辑不改。
+import { useEffect, useReducer, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { createRoot } from 'react-dom/client'
+import { GlassLayer, GlassStyles } from './upstream/src/components/liquid-glass/glass-layer'
+import { GlassTabs } from './upstream/src/components/liquid-glass/glass-tabs'
+import { GlassSlideToConfirm } from './upstream/src/components/liquid-glass/glass-slide-to-confirm'
+import { Switch } from './upstream/src/components/liquid-glass/controls/Switch'
+import { Checkbox } from './upstream/src/components/liquid-glass/controls/Checkbox'
+
+const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T & HTMLElement>(s)
+const darkQuery = matchMedia('(prefers-color-scheme: dark)')
+const theme = () => (document.documentElement.dataset.theme as 'light' | 'dark') || (darkQuery.matches ? 'dark' : 'light')
+
+/** 原元素或主题一变就重画 */
+function useWatch(el: Element) {
+  const [, bump] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    const o = new MutationObserver(bump)
+    o.observe(el, { attributes: true, subtree: true, childList: true, characterData: true })
+    o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    darkQuery.addEventListener('change', bump)
+    bump()
+    return () => { o.disconnect(); darkQuery.removeEventListener('change', bump) }
+  }, [el])
+  return bump
+}
+
+function slotAfter(el: HTMLElement, cls = '') {
+  const slot = document.createElement('span')
+  slot.className = `ui-slot ${cls}`
+  el.after(slot)
+  el.classList.add('ui-src')
+  return slot
+}
+
+function SwitchBridge({ el, slot }: { el: HTMLButtonElement; slot: HTMLElement }) {
+  const bump = useWatch(el)
+  const turn = useRef(0)
+  const on = el.getAttribute('aria-checked') === 'true'
+  slot.hidden = el.hidden
+  return (
+    <Switch key={turn.current} checked={on} disabled={el.disabled} label="" theme={theme()}
+      onChange={(next) => {
+        el.click()
+        // 原逻辑没有接受这次切换时，让组件回到真实状态
+        queueMicrotask(() => { if ((el.getAttribute('aria-checked') === 'true') !== next) { turn.current++; bump() } })
+      }} />
+  )
+}
+
+function TabsBridge({ el, attr }: { el: HTMLElement; attr: string }) {
+  useWatch(el)
+  const buttons = [...el.querySelectorAll<HTMLButtonElement>('button')]
+  const options = buttons.map((b) => {
+    const small = b.querySelector('small')
+    const text = [...b.childNodes].filter((n) => n !== small).map((n) => n.textContent).join('').trim()
+    return { value: b.getAttribute(attr)!, label: (small ? <>{text} <small className="tab-n">{small.querySelector('.sr-only')?.textContent ?? small.textContent}</small></> : text) as ReactNode }
+  })
+  const value = buttons.find((b) => b.getAttribute('aria-pressed') === 'true')?.getAttribute(attr) ?? null
+  return (
+    <GlassTabs aria-label={el.getAttribute('aria-label') ?? ''} size={el.id === 'tabs' ? 'lg' : 'md'} options={options} value={value}
+      onValueChange={(v) => buttons.find((b) => b.getAttribute(attr) === v)?.click()} />
+  )
+}
+
+function CheckBridge({ input, label }: { input: HTMLInputElement; label: string }) {
+  const bump = useWatch(input.parentElement!)
+  useEffect(() => {
+    input.addEventListener('change', bump)
+    // 脚本直接改 .checked 不会触发事件：弹窗开关时再对一次
+    const dialog = input.closest('dialog')!
+    const o = new MutationObserver(() => queueMicrotask(bump))
+    o.observe(dialog, { attributes: true })
+    return () => { input.removeEventListener('change', bump); o.disconnect() }
+  }, [input, bump])
+  return <Checkbox checked={input.checked} disabled={input.disabled} label={label} theme={theme()}
+    onChange={(next) => { if (input.checked !== next) input.click() }} />
+}
+
+function SlideBridge({ btn }: { btn: HTMLButtonElement }) {
+  useWatch(btn.closest('dialog')!)
+  const lbl = btn.querySelector('span')?.textContent?.trim() || '确认注销'
+  return (
+    <GlassSlideToConfirm key={String(btn.closest('dialog')!.open)} disabled={btn.disabled} pendingLabel="提交中…" successLabel="已提交"
+      errorLabel="没有成功，请重试" fillClassName="bg-red-600 text-white" resetAfter={1500} hint={false}
+      onConfirm={() => new Promise<void>((resolve, reject) => {
+        btn.click()
+        // 原逻辑在提交时给按钮打 data-busy；结束后按是否进入完成页判断成败
+        setTimeout(function check() {
+          if (btn.dataset.busy !== undefined && btn.dataset.busy !== 'false') return void setTimeout(check, 150)
+          $('#deleteDone')!.hidden ? reject(new Error('not confirmed')) : resolve()
+        }, 300)
+      })}>
+      {`滑动以${lbl}`}
+    </GlassSlideToConfirm>
+  )
+}
+
+/** 按钮：原版 GlassLayer 直接挂到现有按钮上（它以父元素为玻璃本体），等同 GlassButton 的画法 */
+const HOSTS = '.btn:not(.ui-src), .tile, .search-go'
+let seq = 0
+const keys = new WeakMap<Element, number>()
+function Buttons() {
+  const [, bump] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    let queued = false
+    const o = new MutationObserver(() => {
+      if (queued) return
+      queued = true
+      requestAnimationFrame(() => { queued = false; bump() })
+    })
+    o.observe(document.body, { childList: true, subtree: true })
+    bump()
+    return () => o.disconnect()
+  }, [])
+  return <>{[...document.querySelectorAll<HTMLElement>(HOSTS)].map((el) => {
+    // 原逻辑改写按钮文字时会带走画布：换一个 key 重新挂载
+    let key = keys.get(el)
+    const canvas = el.querySelector(':scope > canvas')
+    if (key === undefined || (el.dataset.glassHost !== undefined && !canvas)) { key = ++seq; keys.set(el, key) }
+    if (el.dataset.glassHost === undefined) {
+      el.dataset.glassHost = ''
+      const remove = el.removeChild.bind(el)
+      el.removeChild = <T extends Node>(c: T) => (c.parentNode === el ? (remove(c) as T) : c)
+    }
+    const filled = el.matches('.btn-primary, .btn-danger, .search-go')
+    return createPortal(<GlassLayer material={filled ? 'tinted' : 'clear'} />, el, String(key))
+  })}</>
+}
+
+function App() {
+  const parts: ReactNode[] = []
+  for (const el of document.querySelectorAll<HTMLButtonElement>('button.switch')) {
+    const slot = slotAfter(el)
+    parts.push(createPortal(<SwitchBridge el={el} slot={slot} />, slot))
+  }
+  for (const [sel, attr, cls] of [['#tabs', 'data-view', 'ui-wide'], ['#fullColsOpt', 'data-cols-opt', '']] as const) {
+    const el = $(sel)
+    if (el) parts.push(createPortal(<TabsBridge el={el} attr={attr} />, slotAfter(el, cls)))
+  }
+  const input = $<HTMLInputElement>('#deleteAck') as HTMLInputElement | null
+  if (input) {
+    const label = input.closest('label')!
+    parts.push(createPortal(<CheckBridge input={input} label={label.textContent!.trim()} />, slotAfter(label, 'del-ack-ui')))
+  }
+  const btn = $<HTMLButtonElement>('#deleteConfirm') as HTMLButtonElement | null
+  if (btn) parts.push(createPortal(<SlideBridge btn={btn} />, slotAfter(btn, 'ui-wide')))
+  return <>{parts}</>
+}
+
+/** 收藏的星星要飞向看得见的那个计数：原计数藏起来后没有尺寸 */
+function aimFavFlight() {
+  const old = $('#favCount')
+  if (!old) return
+  const own = old.getBoundingClientRect.bind(old)
+  old.getBoundingClientRect = () => $('#tabs + .ui-slot .tab-n')?.getBoundingClientRect() ?? own()
+}
+
+export function mount() {
+  const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: './styles/ui.css' })
+  css.onload = () => {
+    const host = document.body.appendChild(document.createElement('div'))
+    // 槽位只创建一次：App 不订阅任何状态，只渲染一遍
+    createRoot(host).render(<><GlassStyles /><App /><Buttons /></>)
+  }
+  document.head.append(css)
+  aimFavFlight()
+}
+mount()

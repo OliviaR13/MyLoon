@@ -1,0 +1,18 @@
+/* 只引入 theme 和 utilities，不要 preflight，避免改掉盒子原有样式 */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./upstream/src/components/liquid-glass";
+@source "./main.tsx";
+@custom-variant dark {
+  &:where([data-theme=dark] *) { @slot; }
+  @media (prefers-color-scheme: dark) { &:where(:root:not([data-theme=light]) *) { @slot; } }
+}
+.ui-src { display: none !important; }
+.ui-slot { display: inline-flex; flex: none; align-items: center; }
+.ui-slot[hidden] { display: none; }
+.ui-slot button, .ui-slot [role=radio] { font-family: inherit; border: 0; }
+.ui-slot button:not([data-glass-highlight]) { background-color: transparent; padding-block: 0; }
+#tabs-ui { display: flex; justify-content: center; }
+.del-ack-ui { margin-block: 10px; }
+.ui-slot.ui-wide { display: flex; flex: 1; justify-content: center; }
+.tab-n { margin-left: 3px; opacity: .65; font-size: .8em; font-variant-numeric: tabular-nums; }
