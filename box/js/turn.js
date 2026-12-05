@@ -42,14 +42,45 @@ function settle() {
   swap.observe(document.documentElement);
 }
 
+/* 原版同一时间只播一趟，播放中再点会直接换色、没有动画。这里改为排队：等这一趟结束，接着播最后一次的选择 */
+let started = 0; // 最近一趟开播的时间
+let landing = false; // 开播了但颜色还没换
+let timer = 0;
+document.addEventListener("click", (e) => { if (e.target.closest?.("[data-theme-opt]")) clearTimeout(timer); }, true);
+
+const sysDark = matchMedia("(prefers-color-scheme: dark)");
+const darkNow = () => (document.documentElement.dataset.theme || (sysDark.matches ? "dark" : "light")) === "dark";
+
 function turnTheme(control, change) {
   const t = control.dataset.themeOpt;
-  const to = t === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t;
-  const apply = () => { change(); settle(); };
-  if (!sweep || motionOff()) return apply();
-  const { at, keep, above } = sweep.sweepFrom(control, "center");
-  const played = sweep.sweepPage({ at, keep, above, from: "top", colors: null, tune: { ...TURN, palette: PALETTE[to] }, work: Promise.resolve(), change: apply });
-  if (!played) apply();
+  const to = t === "system" ? (sysDark.matches ? "dark" : "light") : t;
+  /* change() 读的是最新的设置；排队时这一趟仍要落在它自己的颜色上，下一趟才有得换 */
+  const apply = () => {
+    change();
+    if (t === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+    landing = false;
+    settle();
+  };
+  const run = () => {
+    if (!sweep || motionOff()) return apply();
+    const busy = Date.now() - started < 8000;
+    if (!(busy && landing)) {
+      /* 又点回了屏幕上现在的深浅：不用再播 */
+      if (busy && darkNow() === (to === "dark")) return apply();
+      const { at, keep, above } = sweep.sweepFrom(control, "center");
+      if (sweep.sweepPage({ at, keep, above, from: "top", colors: null, tune: { ...TURN, palette: PALETTE[to] }, work: Promise.resolve(), change: apply })) {
+        started = Date.now();
+        landing = true;
+        return;
+      }
+      if (!busy) return apply();
+    }
+    /* 先让选中框跟上手指，颜色等排到了再换 */
+    control.parentElement.querySelectorAll("[data-theme-opt]").forEach((b) => b.setAttribute("aria-pressed", String(b === control)));
+    timer = setTimeout(run, 80);
+  };
+  run();
 }
 
 export function turnPage(control, change = () => {}) {
