@@ -29,7 +29,18 @@ export function initGlass() {
   }
   initDroplet();
   /* 原版 liquid-glass 组件（开关、页签、复选框、滑动确认、按钮玻璃层）；加载失败时原有控件照常可用 */
-  import("./ui/main.js").catch((err) => console.error("原版组件加载失败", err));
+  /* 工具栏挂好（<html> 出现 ui-bar）后撤掉首屏的隐藏，见 styles/toast-pull.css */
+  const root = document.documentElement;
+  const watch = new MutationObserver(() => {
+    if (!root.classList.contains("ui-bar")) return;
+    watch.disconnect();
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("ui-ready")));
+  });
+  watch.observe(root, { attributes: true, attributeFilter: ["class"] });
+  import("./ui/main.js").catch((err) => {
+    document.documentElement.classList.add("ui-ready"); // 放出原有控件
+    console.error("原版组件加载失败", err);
+  });
 
   /* 按下时高光出现在手指的位置 */
   document.addEventListener("pointerdown", (e) => {

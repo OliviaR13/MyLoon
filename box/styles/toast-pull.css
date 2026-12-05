@@ -61,3 +61,10 @@ html[data-reduce-motion] .toast.working .pull-orbit{animation:none}
 .shell.pull-drag{transition:none}
 .shell.pull-anim{transition:transform .5s var(--spring)}
 html{overscroll-behavior-y:contain}
+
+/* 原版组件（js/ui/）接手前先藏起旧控件，避免「先旧后新」闪一下。放在这个首屏必加载的样式表里。
+   组件挂好后给 <html> 加 ui-ready；脚本没加载到时 6 秒后自动放出旧控件 */
+html:not(.ui-ready) :is(#tabs,button.switch,#fullColsOpt,#searchBox,#sortBox,.fp-wrap,#deleteConfirm,.del-ack){visibility:hidden;animation:ui-fallback 0s 6s forwards}
+html:not(.ui-ready) #filters{display:none}
+html:not(.ui-ready) .toolbar{min-height:98px}
+@keyframes ui-fallback{to{visibility:visible}}
