@@ -1,0 +1,39 @@
+/* 液态玻璃补充（由 js/glass.js 挂载）：水滴、滑动确认、对勾、搜索框、提示条、菜单 */
+
+/* Merge：箭头水滴 */
+.detail-actions.lg-has-drop{grid-template-columns:1fr 1.45fr 46px}
+.detail-actions.lg-has-drop #detailInstall .lbl>svg{display:none}
+.lg-drop{align-self:center;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:20px;font-weight:700;
+  color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 88%,transparent);box-shadow:inset 0 1px 0 var(--lg-hi),0 4px 12px rgb(var(--shadow) / .18);
+  transition:translate .5s var(--spring),scale .5s var(--spring),opacity .25s .1s}
+.lg-drop[data-merged]{translate:-48px 0;scale:.3;opacity:0;pointer-events:none}
+
+/* Slide：滑动确认 */
+.lg-slide{position:relative;height:48px;margin:0 0 10px;border-radius:999px;background:color-mix(in srgb,#e5484d 14%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,#e5484d 35%,transparent),inset 0 1px 0 var(--lg-hi)}
+.lg-slide[hidden]{display:none}
+.lg-slide-text{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--text);pointer-events:none}
+.lg-thumb{position:absolute;top:4px;left:4px;width:56px;height:40px;padding:0;border:0;border-radius:999px;background:#e5484d;color:#fff;
+  font-family:inherit;font-size:22px;font-weight:700;line-height:1;cursor:grab;touch-action:none;translate:var(--x,0) 0;box-shadow:inset 0 1px 0 rgb(255 255 255 / .5),0 3px 10px rgb(0 0 0 / .2);
+  transition:translate .4s var(--spring),scale .25s var(--spring)}
+.lg-slide[data-drag] .lg-thumb{transition:scale .25s var(--spring);scale:1.1;cursor:grabbing}
+.lg-thumb:disabled{opacity:.45;cursor:default}
+.lg-thumb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#deleteConfirm.lg-tucked{display:none}
+
+/* 成功对勾：只用在确实成功的确认上（如「已复制」），一笔画出 */
+.btn.swap .lbl-alt svg path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .1s}
+.btn.swap[data-done] .lbl-alt svg path{stroke-dashoffset:0;transition:stroke-dashoffset .4s var(--ease) .15s}
+
+/* Find：搜索框玻璃边缘 */
+.search.ap:not(:focus-within){box-shadow:inset 0 1px 0 var(--lg-hi),0 6px 16px rgb(var(--shadow) / .1)}
+
+/* Arrive：提示条改为磨砂玻璃（下拉刷新的强调色状态不变） */
+.toast{background:color-mix(in srgb,var(--text) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px)}
+
+/* Stretch / Grow：排序菜单里选中的一项是一颗玻璃胶囊 */
+.sort-item{border-radius:999px}
+.sort-item[aria-checked="true"]:not(.sort-pin){background:var(--lg-fill);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--ap-line)}
+
+html[data-reduce-motion] :is(.lg-drop,.lg-thumb,.btn.swap .lbl-alt svg path){transition:none!important}
+@media (prefers-reduced-motion:reduce){.lg-drop,.lg-thumb,.btn.swap .lbl-alt svg path{transition:none!important}}

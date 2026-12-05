@@ -1,0 +1,23 @@
+/* 分类筛选弹出层（js/filter-pop.js） */
+.filters[hidden]{display:none}
+.fp-wrap{position:relative;flex:none;height:43px}
+.fp-btn{position:relative;display:grid;place-items:center;width:43px;height:43px;padding:0;border:1px solid var(--ap-line);border-radius:50%;
+  background:var(--ap-bg);color:var(--muted);cursor:pointer;-webkit-backdrop-filter:var(--ap-filter);backdrop-filter:var(--ap-filter);transition:scale .35s var(--spring)}
+.fp-btn:active:not(:disabled){scale:1.06}
+.fp-btn:disabled{opacity:.5;cursor:default}
+.fp-btn:focus-visible,.fp-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.fp-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.fp-btn[data-filtered]{color:var(--accent-text)}
+.fp-btn[data-filtered]::after{content:"";position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.fp-pop{position:absolute;z-index:5;top:calc(100% + 8px);right:0;width:max-content;min-width:180px;max-width:calc(100vw - 32px);max-height:min(60dvh,420px);overflow-y:auto;overscroll-behavior:contain;
+  padding:6px;border:1px solid var(--ap-line);border-radius:22px;background:color-mix(in srgb,var(--card) 86%,transparent);
+  -webkit-backdrop-filter:var(--ap-filter);backdrop-filter:var(--ap-filter);box-shadow:inset 0 1px 0 var(--lg-hi),0 14px 36px rgb(var(--shadow) / .22);
+  transform-origin:calc(100% - 21px) -8px;opacity:0;scale:.4;visibility:hidden;
+  transition:scale .3s var(--ease),opacity .18s,visibility 0s .3s}
+.fp-wrap[data-open] .fp-pop{opacity:1;scale:1;visibility:visible;transition:scale .46s var(--spring),opacity .2s,visibility 0s}
+.fp-item{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;padding:10px 12px;border:0;border-radius:999px;background:none;
+  font:inherit;font-size:14.5px;color:var(--text);text-align:left;cursor:pointer}
+.fp-item small{font-family:var(--mono);font-size:11px;opacity:.6}
+.fp-item[aria-pressed="true"]{background:var(--lg-fill);box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--ap-line);color:var(--accent-text);font-weight:600}
+html[data-reduce-motion] :is(.fp-pop,.fp-btn){transition:none!important}
+@media (prefers-reduced-motion:reduce){.fp-pop,.fp-btn{transition:none!important}}
