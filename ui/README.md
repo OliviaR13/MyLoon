@@ -1,5 +1,5 @@
 # Loon Box 原版玻璃组件
 
-`main.tsx` 把 [liquid-glass](https://github.com/bilalgursen/liquid-glass)（MIT）的组件接到盒子现有的页面上。
+`main.tsx` 把 [liquid-glass](https://github.com/bilalgursen/liquid-glass)（MIT）的组件接到盒子现有的页面上：页签、开关、复选框、滑动确认、按钮玻璃层、搜索、分类选择器、排序下拉菜单。
 
 改了这里的源码后运行 `bash ui/build.sh`，产物写到 `box/js/ui/` 和 `box/styles/ui.css`，不要手改产物。
