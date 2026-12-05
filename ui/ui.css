@@ -16,3 +16,16 @@
 .del-ack-ui { margin-block: 10px; }
 .ui-slot.ui-wide { display: flex; flex: 1; justify-content: center; }
 .tab-n { margin-left: 3px; opacity: .65; font-size: .8em; font-variant-numeric: tabular-nums; }
+/* 工具栏：原版搜索 / 选择器 / 下拉菜单 */
+html.ui-bar #searchBox, html.ui-bar #sortBox, html.ui-bar #filters, html.ui-bar .fp-wrap { display: none !important; }
+html.ui-bar #tabs + .ui-slot { margin-bottom: 14px; }
+html.ui-bar .toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+.ui-search { position: relative; }
+.ui-search input { font: inherit; font-weight: 500; letter-spacing: inherit; padding: 0; border: 0; background: transparent; }
+.ui-search input:focus, .ui-search input:focus-visible { outline: 0; box-shadow: none; }
+.ui-search button { font-family: inherit; border: 0; background-color: transparent; }
+.ui-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ui-tools button { font-family: inherit; }
+.ui-filter { width: 11rem; gap: 0; }
+.ui-filter button { height: 2.5rem; font-size: 14px; }
+.ui-mark { display: inline-block; width: 1em; flex: none; }

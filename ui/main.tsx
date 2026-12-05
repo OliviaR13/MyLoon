@@ -6,6 +6,11 @@ import { createRoot } from 'react-dom/client'
 import { GlassLayer, GlassStyles } from './upstream/src/components/liquid-glass/glass-layer'
 import { GlassTabs } from './upstream/src/components/liquid-glass/glass-tabs'
 import { GlassSlideToConfirm } from './upstream/src/components/liquid-glass/glass-slide-to-confirm'
+import { GlassSelect } from './upstream/src/components/liquid-glass/glass-select'
+import { GlassSearch } from './upstream/src/components/liquid-glass/glass-search'
+import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuSeparator, GlassDropdownMenuTrigger } from './upstream/src/components/liquid-glass/glass-dropdown-menu'
+// 与页面共用同一个模块实例（打包时保持外部引用）
+import { state } from '../state.js'
 import { Switch } from './upstream/src/components/liquid-glass/controls/Switch'
 import { Checkbox } from './upstream/src/components/liquid-glass/controls/Checkbox'
 
@@ -98,6 +103,84 @@ function SlideBridge({ btn }: { btn: HTMLButtonElement }) {
   )
 }
 
+const searchIcon = <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+
+/** 搜索：原版 GlassSearch。输入写回原搜索框（原逻辑照常过滤列表），点结果打开插件详情 */
+function SearchBridge({ input }: { input: HTMLInputElement }) {
+  useWatch($('#results')!)
+  const typed = useRef('')
+  const turn = useRef(0)
+  // 原逻辑清空了搜索（如「重置筛选」）：换一个新的空搜索框
+  if (typed.current && !input.value) { typed.current = ''; turn.current++ }
+  const items = (state.plugins as any[]).map((p) => ({
+    value: String(p.id), label: String(p.name), description: String(p.description ?? ''), keywords: [String(p.category ?? ''), ...(p.tags ?? []).map(String)],
+  }))
+  const push = (q: string) => {
+    typed.current = q
+    if (input.value === q) return
+    input.value = q
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  return (
+    <GlassSearch key={turn.current} label="搜索插件" placeholder="搜索插件" empty="没有找到" className="w-full"
+      layers={[{ value: 'plugin', label: '插件', icon: searchIcon, items }]}
+      onQueryChange={push}
+      onAction={(item) => {
+        document.querySelector<HTMLElement>(`#results .card[data-id="${CSS.escape(item.value)}"] .detail-btn`)?.click()
+      }} />
+  )
+}
+
+/** 分类筛选：原版 GlassSelect，选项照着原来那排分类标签 */
+function FilterBridge({ box }: { box: HTMLElement }) {
+  useWatch(box)
+  const chips = [...box.querySelectorAll<HTMLButtonElement>('.chip-filter')]
+  const options = chips.map((c) => ({ value: c.dataset.name!, label: `${c.dataset.name} ${c.querySelector('small')?.textContent ?? ''}` }))
+  const value = chips.find((c) => c.getAttribute('aria-pressed') === 'true')?.dataset.name ?? null
+  return (
+    <GlassSelect label={<span className="sr-only">按分类筛选</span>} placeholder="分类" options={options} value={value} disabled={!chips.length} className="ui-filter"
+      onValueChange={(v) => chips.find((c) => c.dataset.name === v)?.click()} />
+  )
+}
+
+/** 排序：原版 GlassDropdownMenu，菜单项转发给原排序菜单 */
+function SortBridge({ box }: { box: HTMLElement }) {
+  useWatch(box)
+  const items = [...box.querySelectorAll<HTMLButtonElement>('.sort-item:not(.sort-pin)')].filter((b) => !b.hidden)
+  const pin = box.querySelector<HTMLButtonElement>('.sort-pin')
+  const mark = (b: Element | null) => <span aria-hidden="true" className="ui-mark">{b?.getAttribute('aria-checked') === 'true' ? '✓' : ''}</span>
+  return (
+    <GlassDropdownMenu>
+      <GlassDropdownMenuTrigger className="ui-sort" aria-label={box.querySelector('.sort-btn')?.getAttribute('aria-label') ?? '排序'}>
+        {`⇅ ${box.querySelector('.sort-text')?.textContent ?? ''}`}
+      </GlassDropdownMenuTrigger>
+      <GlassDropdownMenuContent align="end">
+        {items.map((b) => (
+          <GlassDropdownMenuItem key={`${b.dataset.key}:${b.dataset.dir}`} onSelect={() => b.click()}>{mark(b)}{b.querySelector('span')?.textContent}</GlassDropdownMenuItem>
+        ))}
+        <GlassDropdownMenuSeparator />
+        <GlassDropdownMenuItem onSelect={() => pin?.click()}>{mark(pin)}收藏置顶</GlassDropdownMenuItem>
+      </GlassDropdownMenuContent>
+    </GlassDropdownMenu>
+  )
+}
+
+/** 工具栏：搜索一行，筛选和排序一行 */
+function toolbar(): ReactNode[] {
+  const bar = $('.toolbar'), input = $<HTMLInputElement>('#searchInput') as HTMLInputElement | null
+  const filters = $('#filters'), sort = $('#sortBox')
+  if (!bar || !input || !filters || !sort) return []
+  const add = (parent: Element, cls: string) => parent.appendChild(Object.assign(document.createElement('div'), { className: cls }))
+  const search = add(bar, 'ui-search'), tools = add(bar, 'ui-tools')
+  const left = add(tools, ''), right = add(tools, '')
+  document.documentElement.classList.add('ui-bar')
+  return [
+    createPortal(<SearchBridge input={input} />, search),
+    createPortal(<FilterBridge box={filters} />, left),
+    createPortal(<SortBridge box={sort} />, right),
+  ]
+}
+
 /** 按钮：原版 GlassLayer 直接挂到现有按钮上（它以父元素为玻璃本体），等同 GlassButton 的画法 */
 const HOSTS = '.btn:not(.ui-src), .tile, .search-go'
 let seq = 0
@@ -147,6 +230,7 @@ function App() {
   }
   const btn = $<HTMLButtonElement>('#deleteConfirm') as HTMLButtonElement | null
   if (btn) parts.push(createPortal(<SlideBridge btn={btn} />, slotAfter(btn, 'ui-wide')))
+  parts.push(...toolbar())
   return <>{parts}</>
 }
 
