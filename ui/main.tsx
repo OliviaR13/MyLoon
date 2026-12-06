@@ -198,7 +198,8 @@ function Buttons() {
     bump()
     return () => o.disconnect()
   }, [])
-  return <>{[...document.querySelectorAll<HTMLElement>(HOSTS)].map((el) => {
+  // 弹窗里不挂：原版玻璃层是对整页截图后折射，截到的是弹窗下面的主页（会透出「最新」「分类」之类的字），弹窗内的按钮和主题卡片用原有的玻璃样式
+  return <>{[...document.querySelectorAll<HTMLElement>(HOSTS)].filter((el) => !el.closest('dialog')).map((el) => {
     // 原逻辑改写按钮文字时会带走画布：换一个 key 重新挂载
     let key = keys.get(el)
     const canvas = el.querySelector(':scope > canvas')
@@ -242,14 +243,26 @@ function aimFavFlight() {
   old.getBoundingClientRect = () => $('#tabs + .ui-slot .tab-n')?.getBoundingClientRect() ?? own()
 }
 
+/** 输入框聚焦时 iOS 会把页面往上顶一截：聚焦后把滚动位置放回去 */
+function holdScroll() {
+  addEventListener('focusin', (e) => {
+    if (!(e.target as HTMLElement).closest?.('.ui-search')) return
+    const y = scrollY
+    for (const t of [30, 120, 300, 600]) setTimeout(() => { if (document.activeElement?.closest('.ui-search') && scrollY !== y) scrollTo(0, y) }, t)
+  })
+}
+
 export function mount() {
   const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: './styles/ui.css' })
   css.onload = () => {
     const host = document.body.appendChild(document.createElement('div'))
     // 槽位只创建一次：App 不订阅任何状态，只渲染一遍
     createRoot(host).render(<><GlassStyles /><App /><Buttons /></>)
+    // 等新控件画出来再撤掉首屏的隐藏（见 styles/toast-pull.css）
   }
+  css.onerror = () => document.documentElement.classList.add('ui-ready')
   document.head.append(css)
   aimFavFlight()
+  holdScroll()
 }
 mount()
