@@ -68,3 +68,6 @@ html:not(.ui-ready) :is(#tabs,button.switch,#fullColsOpt,#searchBox,#sortBox,.fp
 html:not(.ui-ready) #filters{display:none}
 html:not(.ui-ready) .toolbar{min-height:98px}
 @keyframes ui-fallback{to{visibility:visible}}
+
+/* 原版玻璃的画布比本体大一圈（画阴影和折射），会把页面撑宽、iPhone 上整页向左缩进：裁掉横向溢出 */
+html,.shell{overflow-x:clip}
