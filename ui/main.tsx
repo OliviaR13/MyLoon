@@ -210,7 +210,7 @@ function Buttons() {
       el.removeChild = <T extends Node>(c: T) => (c.parentNode === el ? (remove(c) as T) : c)
     }
     const filled = el.matches('.btn-primary, .btn-danger, .search-go')
-    return createPortal(<GlassLayer material={filled ? 'tinted' : 'clear'} />, el, String(key))
+    return createPortal(<GlassLayer material={filled ? 'tinted' : 'clear'} pull={false} />, el, String(key))
   })}</>
 }
 
