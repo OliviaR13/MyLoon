@@ -42,8 +42,8 @@ function settle() {
   swap.observe(document.documentElement);
 }
 
-/* 原版同一时间只播一趟，播放中再点会直接换色、没有动画。这里改为排队：等这一趟结束，接着播最后一次的选择 */
-let started = 0; // 最近一趟开播的时间
+/* 原版同一时间只播一跑，播放中再点会直接换色、没有动画。这里改为排队：等这一跑结束，接着播最后一次的选择 */
+let started = 0; // 最近一跑开播的时间
 let landing = false; // 开播了但颜色还没换
 let timer = 0;
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-theme-opt]")) clearTimeout(timer); }, true);
@@ -51,10 +51,23 @@ document.addEventListener("click", (e) => { if (e.target.closest?.("[data-theme-
 const sysDark = matchMedia("(prefers-color-scheme: dark)");
 const darkNow = () => (document.documentElement.dataset.theme || (sysDark.matches ? "dark" : "light")) === "dark";
 
+/* 设置弹窗开着时，整页截图会把弹窗下面的主页一并画进去（弹窗半透明，主页的字会透出来、被玻璃折射）：
+   播放期间让截图跳过弹窗以外的内容（data-glass-skip 是原版截图认的标记） */
+function coverOthers() {
+  const dlg = document.querySelector("dialog[open]");
+  const marked = [];
+  for (let el = dlg; el && el !== document.body; el = el.parentElement) {
+    for (const sib of el.parentElement?.children ?? []) {
+      if (sib !== el && !sib.hasAttribute("data-glass-skip")) { sib.setAttribute("data-glass-skip", ""); marked.push(sib); }
+    }
+  }
+  return () => marked.forEach((n) => n.removeAttribute("data-glass-skip"));
+}
+
 function turnTheme(control, change) {
   const t = control.dataset.themeOpt;
   const to = t === "system" ? (sysDark.matches ? "dark" : "light") : t;
-  /* change() 读的是最新的设置；排队时这一趟仍要落在它自己的颜色上，下一趟才有得换 */
+  /* change() 读的是最新的设置；排队时这一跑仍要落在它自己的颜色上，下一跑才有得换 */
   const apply = () => {
     change();
     if (t === "system") delete document.documentElement.dataset.theme;
@@ -73,14 +86,17 @@ function turnTheme(control, change) {
       /* 又点回了屏幕上现在的深浅：不用再播 */
       if (busy && darkNow() === (to === "dark")) return apply();
       const { at, keep, above } = sweep.sweepFrom(control, "center");
+      const unmark = coverOthers();
       if (sweep.sweepPage({ at, keep, above, from: "top", colors: null, tune: { ...TURN, palette: PALETTE[to] }, work: Promise.resolve(), change: apply })) {
         started = Date.now();
         landing = true;
+        setTimeout(unmark, TURN.run + 800);
         return;
       }
+      unmark();
       if (!busy) return apply();
     }
-    press(); // 上一趟换色时会把选中框改回它自己的设置，这里再指向最新的选择
+    press(); // 上一跑换色时会把选中框改回它自己的设置，这里再指向最新的选择
     timer = setTimeout(run, 80);
   };
   run();
