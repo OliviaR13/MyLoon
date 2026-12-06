@@ -74,3 +74,8 @@ html,.shell{overflow-x:clip}
 
 /* 注销弹窗：滑动确认的玻璃画布比本体大一圈，撑出横向滚动，可以左右拖动整张卡片 */
 .del-card{overflow-x:hidden}
+
+/* 吸顶栏的玻璃只能「看见」页面元素（看不到 ::before 的渐变和 backdrop-filter 的模糊），滚过它下面的卡片文字会清清楚楚折射进药丸里：在每个药丸后面垫一块页面底色，玻璃折射到的就只有底色 */
+.ui-search,.ui-tools>div,#tabs + .ui-slot>*{background:var(--bg)}
+.ui-search{border-radius:24px}
+.ui-tools>div,#tabs + .ui-slot>*{border-radius:999px}
