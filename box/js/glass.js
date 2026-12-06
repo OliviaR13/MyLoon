@@ -1,5 +1,6 @@
-/* 液态玻璃外观与手感（原生重做，参考 bilalgursen/liquid-glass 的交互设计，MIT；未复制其代码，不是原版 WebGL 渲染）：
-   样式在 styles/glass.css 和 glass-controls.css；这里负责挂样式表、按压高光、箭头水滴和滑动确认。
+/* 液态玻璃外观与手感（参考 bilalgursen/liquid-glass，MIT）：
+   样式在 styles/glass.css 和 glass-controls.css；这里负责挂样式表、按压高光和箭头水滴。
+   开关、页签、复选框、滑动确认和按钮玻璃层用的是原版组件，源码在仓库 ui/，产物在 js/ui/。
    整页波纹见 js/turn.js，不推迟唤起 Loon（Safari 要求 loon:// 跳转紧跟用户点击）。
    网页无法知道 Loon 是否装好，所以按钮文字仍是「唤起中…」。 */
 
@@ -19,51 +20,6 @@ function initDroplet() {
   new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ["data-done"] });
 }
 
-/* Slide：注销账号改为滑动确认。原按钮仍负责提交和状态，这里只是换一种按法：
-   必须从滑块开始拖到底才提交，点轨道无效；键盘和读屏软件在滑块上按回车，等同原按钮。提交中换回原按钮显示进度 */
-function initSlide() {
-  const confirm = document.querySelector("#deleteConfirm");
-  if (!confirm) return;
-  const track = el("div", "lg-slide");
-  const thumb = el("button", "lg-thumb", "»");
-  thumb.type = "button";
-  thumb.setAttribute("aria-label", "确认注销");
-  track.append(el("span", "lg-slide-text", "滑动确认注销"), thumb);
-  confirm.parentElement.before(track);
-
-  const sync = () => {
-    const busy = confirm.hasAttribute("data-busy");
-    track.hidden = busy;
-    confirm.classList.toggle("lg-tucked", !busy);
-    thumb.disabled = confirm.disabled;
-  };
-  new MutationObserver(sync).observe(confirm, { attributes: true, attributeFilter: ["disabled", "data-busy"] });
-  sync();
-
-  let start = null, x = 0, max = 0;
-  const move = (v) => { x = v; track.style.setProperty("--x", v + "px"); };
-  const submit = () => { if (!confirm.disabled) confirm.click(); };
-  const end = (commit) => {
-    if (start === null) return;
-    start = null;
-    track.removeAttribute("data-drag");
-    const done = commit && max > 0 && x >= max * 0.96;
-    move(0);
-    if (done) { buzz(18); submit(); }
-  };
-  thumb.addEventListener("pointerdown", (e) => {
-    if (thumb.disabled || e.button !== 0) return;
-    start = e.clientX;
-    max = track.clientWidth - thumb.offsetWidth - 8;
-    thumb.setPointerCapture(e.pointerId);
-    track.setAttribute("data-drag", "");
-  });
-  thumb.addEventListener("pointermove", (e) => { if (start !== null) move(Math.min(max, Math.max(0, e.clientX - start))); });
-  thumb.addEventListener("pointerup", () => end(true));
-  thumb.addEventListener("pointercancel", () => end(false));
-  thumb.addEventListener("click", (e) => { if (e.detail === 0) submit(); });
-}
-
 export function initGlass() {
   for (const name of ["glass", "glass-controls"]) {
     const link = el("link");
@@ -72,7 +28,19 @@ export function initGlass() {
     document.head.append(link);
   }
   initDroplet();
-  initSlide();
+  /* 原版 liquid-glass 组件（开关、页签、复选框、滑动确认、按钮玻璃层）；加载失败时原有控件照常可用 */
+  /* 工具栏挂好（<html> 出现 ui-bar）后撤掉首屏的隐藏，见 styles/toast-pull.css */
+  const root = document.documentElement;
+  const watch = new MutationObserver(() => {
+    if (!root.classList.contains("ui-bar")) return;
+    watch.disconnect();
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("ui-ready")));
+  });
+  watch.observe(root, { attributes: true, attributeFilter: ["class"] });
+  import("./ui/main.js").catch((err) => {
+    document.documentElement.classList.add("ui-ready"); // 放出原有控件
+    console.error("原版组件加载失败", err);
+  });
 
   /* 按下时高光出现在手指的位置 */
   document.addEventListener("pointerdown", (e) => {

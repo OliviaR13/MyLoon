@@ -51,6 +51,19 @@ document.addEventListener("click", (e) => { if (e.target.closest?.("[data-theme-
 const sysDark = matchMedia("(prefers-color-scheme: dark)");
 const darkNow = () => (document.documentElement.dataset.theme || (sysDark.matches ? "dark" : "light")) === "dark";
 
+/* 设置弹窗开着时，整页截图会把弹窗下面的主页一并画进去（弹窗半透明，主页的字会透出来、被玻璃折射）：
+   播放期间让截图跳过弹窗以外的内容（data-glass-skip 是原版截图认的标记） */
+function coverOthers() {
+  const dlg = document.querySelector("dialog[open]");
+  const marked = [];
+  for (let el = dlg; el && el !== document.body; el = el.parentElement) {
+    for (const sib of el.parentElement?.children ?? []) {
+      if (sib !== el && !sib.hasAttribute("data-glass-skip")) { sib.setAttribute("data-glass-skip", ""); marked.push(sib); }
+    }
+  }
+  return () => marked.forEach((n) => n.removeAttribute("data-glass-skip"));
+}
+
 function turnTheme(control, change) {
   const t = control.dataset.themeOpt;
   const to = t === "system" ? (sysDark.matches ? "dark" : "light") : t;
@@ -73,11 +86,14 @@ function turnTheme(control, change) {
       /* 又点回了屏幕上现在的深浅：不用再播 */
       if (busy && darkNow() === (to === "dark")) return apply();
       const { at, keep, above } = sweep.sweepFrom(control, "center");
+      const unmark = coverOthers();
       if (sweep.sweepPage({ at, keep, above, from: "top", colors: null, tune: { ...TURN, palette: PALETTE[to] }, work: Promise.resolve(), change: apply })) {
         started = Date.now();
         landing = true;
+        setTimeout(unmark, TURN.run + 800);
         return;
       }
+      unmark();
       if (!busy) return apply();
     }
     press(); // 上一趟换色时会把选中框改回它自己的设置，这里再指向最新的选择
