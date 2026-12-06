@@ -1,11 +1,11 @@
 /* 液态玻璃外观与手感（参考 bilalgursen/liquid-glass，MIT）：
    样式在 styles/glass.css 和 glass-controls.css；这里负责挂样式表、按压高光和箭头水滴。
    开关、页签、复选框、滑动确认和按钮玻璃层用的是原版组件，源码在仓库 ui/，产物在 js/ui/。
-   整页波纹见 js/turn.js，不推迟唤起 Loon（Safari 要求 loon:// 跳转紧跟用户点击）。
+   整页波纹（js/turn.js）只用在切换深浅：安装会立刻唤起 Loon，系统的「在 Loon 中打开？」弹窗一出来，
+   页面就被压暗，波纹叠在下面糊成一片，所以安装只留按钮自己的状态。
    网页无法知道 Loon 是否装好，所以按钮文字仍是「唤起中…」。 */
 
 import { el, buzz } from "./dom.js";
-import { turnPage } from "./turn.js";
 
 /* Merge：详情页安装按钮旁的箭头水滴，按下后融进按钮，唤起等待结束再分出来。纯装饰，点它等于点安装 */
 function initDroplet() {
@@ -50,10 +50,4 @@ export function initGlass() {
     b.style.setProperty("--gx", e.clientX - r.left + "px");
     b.style.setProperty("--gy", e.clientY - r.top + "px");
   }, { passive: true });
-
-  /* 事件委托：卡片是动态生成的；按钮自己的唤起逻辑先执行，这里只补动效 */
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest?.(".act-install, #detailInstall");
-    if (b) turnPage(b);
-  });
 }

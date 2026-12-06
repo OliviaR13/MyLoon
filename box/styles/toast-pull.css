@@ -79,3 +79,6 @@ html,.shell{overflow-x:clip}
 .ui-search,.ui-tools>div,#tabs + .ui-slot>*{background:var(--bg)}
 .ui-search{border-radius:24px}
 .ui-tools>div,#tabs + .ui-slot>*{border-radius:999px}
+
+/* 「已复制」：玻璃层盖在按钮上，原来的绿底白字被洗成一片浅色，字看不清；改成浅绿底深绿字 */
+.btn-ghost.swap[data-done]{background:color-mix(in srgb,var(--accent) 16%,var(--card));border-color:transparent;color:var(--accent)}
