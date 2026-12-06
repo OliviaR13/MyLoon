@@ -145,7 +145,7 @@ export async function load(announce = false) {
   if (keep && !needVerify) {
     els.list.dataset.refreshing = "";
   } else {
-    els.count.textContent = "加载中";
+    els.count.textContent = "";
     els.updated.textContent = "";
     renderLoading(needVerify ? "正在进行人机验证…" : "正在加载清单…");
   }
@@ -169,7 +169,7 @@ export async function load(announce = false) {
         if (!verifyPanel()) {
           /* 刷新时免验证的请求没通过，需要重新验证：现在才把列表换成验证面板 */
           delete els.list.dataset.refreshing;
-          els.count.textContent = "加载中";
+          els.count.textContent = "";
           els.updated.textContent = "";
           renderLoading("正在进行人机验证…");
         }
