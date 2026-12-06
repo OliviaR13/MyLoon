@@ -4,7 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 REF=da081af
 if [ ! -d upstream ]; then git clone -q https://github.com/bilalgursen/liquid-glass upstream; fi
+git -C upstream checkout -q -- .
 git -C upstream checkout -q "$REF"
+# 补丁：吸顶栏（[data-glass-pinned]）里的玻璃不跟页面滚动走。
+# 原版对「固定在窗口上、页面在下面滚」的玻璃，每帧都要重新给整页截图（手机上一滚就卡、顶部抖）；
+# 我们在药丸后面垫了页面底色，下面滚过什么都看不见，所以让它当作页面没动。
+f=upstream/src/components/liquid-glass/glass-layer.tsx
+perl -0pi -e 's/(\n[ \t]*)(const key = `\$\{target\.width\})/$1const PIN = !!host.closest("[data-glass-pinned]")$1$2/; s/Math\.round\(scrollX\)/Math.round(PIN ? 0 : scrollX)/; s/Math\.round\(scrollY\)/Math.round(PIN ? 0 : scrollY)/; s/lx - page\.lx \+ scrollX - page\.sx/lx - page.lx + (PIN ? 0 : scrollX) - page.sx/; s/ly - page\.ly \+ scrollY - page\.sy/ly - page.ly + (PIN ? 0 : scrollY) - page.sy/; s/scrollX === page\.sx && scrollY === page\.sy/(PIN ? 0 : scrollX) === page.sx \&\& (PIN ? 0 : scrollY) === page.sy/; s/page\.sx = scrollX/page.sx = PIN ? 0 : scrollX/; s/page\.sy = scrollY/page.sy = PIN ? 0 : scrollY/' "$f"
+grep -c "PIN" "$f" | grep -qx 7 || { echo "补丁没打上（上游文件变了？）"; exit 1; }
 [ -d node_modules ] || npm install --no-audit --no-fund
 rm -rf ../box/js/ui && mkdir -p ../box/js/ui
 npx esbuild main.tsx --bundle --minify --format=esm --splitting --jsx=automatic --target=es2022 \

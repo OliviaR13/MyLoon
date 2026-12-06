@@ -1,0 +1,41 @@
+name: Build box UI
+
+# 改了 ui/ 里的源码就打包原版组件，把产物（box/js/ui、box/styles/ui.css）提交回 main。
+# 机器人的提交不会触发 Cloudflare 部署，所以之后还要推一个很小的人工提交。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ui/**"
+      - ".github/workflows/build-ui.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-box-ui
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build
+        run: bash ui/build.sh
+      - name: Commit build output
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A box/js/ui box/styles/ui.css
+          if git diff --cached --quiet; then
+            echo "没有变化"
+          else
+            git commit -m "build: box 原版玻璃组件产物"
+            git pull --rebase
+            git push
+          fi
