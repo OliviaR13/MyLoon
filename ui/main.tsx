@@ -252,6 +252,16 @@ function holdScroll() {
   })
 }
 
+/** 弹窗开关后主页的玻璃要重新取景：打开时它们截到了弹窗，关掉后不重取就会映出弹窗里的字 */
+function refreshAfterDialog() {
+  const poke = () => document.querySelectorAll('canvas').forEach((c) => c.parentElement?.dispatchEvent(new Event('glass-measure')))
+  const later = () => { for (const t of [60, 400, 900]) setTimeout(poke, t) }
+  document.addEventListener('close', later, true)
+  document.addEventListener('cancel', later, true)
+  new MutationObserver((ms) => { if (ms.some((m) => (m.target as Element).tagName === 'DIALOG')) later() })
+    .observe(document.body, { attributes: true, attributeFilter: ['open'], subtree: true })
+}
+
 export function mount() {
   const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: './styles/ui.css' })
   css.onload = () => {
@@ -264,5 +274,6 @@ export function mount() {
   document.head.append(css)
   aimFavFlight()
   holdScroll()
+  refreshAfterDialog()
 }
 mount()
