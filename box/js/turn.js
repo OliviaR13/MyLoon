@@ -42,8 +42,8 @@ function settle() {
   swap.observe(document.documentElement);
 }
 
-/* 原版同一时间只播一跑，播放中再点会直接换色、没有动画。这里改为排队：等这一跑结束，接着播最后一次的选择 */
-let started = 0; // 最近一跑开播的时间
+/* 原版同一时间只播一趟，播放中再点会直接换色、没有动画。这里改为排队：等这一趟结束，接着播最后一次的选择 */
+let started = 0; // 最近一趟开播的时间
 let landing = false; // 开播了但颜色还没换
 let timer = 0;
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-theme-opt]")) clearTimeout(timer); }, true);
@@ -67,7 +67,7 @@ function coverOthers() {
 function turnTheme(control, change) {
   const t = control.dataset.themeOpt;
   const to = t === "system" ? (sysDark.matches ? "dark" : "light") : t;
-  /* change() 读的是最新的设置；排队时这一跑仍要落在它自己的颜色上，下一跑才有得换 */
+  /* change() 读的是最新的设置；排队时这一趟仍要落在它自己的颜色上，下一趟才有得换 */
   const apply = () => {
     change();
     if (t === "system") delete document.documentElement.dataset.theme;
@@ -96,7 +96,7 @@ function turnTheme(control, change) {
       unmark();
       if (!busy) return apply();
     }
-    press(); // 上一跑换色时会把选中框改回它自己的设置，这里再指向最新的选择
+    press(); // 上一趟换色时会把选中框改回它自己的设置，这里再指向最新的选择
     timer = setTimeout(run, 80);
   };
   run();
