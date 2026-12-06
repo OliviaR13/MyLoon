@@ -272,6 +272,8 @@ export function mount() {
   }
   css.onerror = () => document.documentElement.classList.add('ui-ready')
   document.head.append(css)
+  // 吸顶栏里的玻璃不跟页面滚动走（见 build.sh 里的补丁）
+  $('.dock')?.setAttribute('data-glass-pinned', '')
   aimFavFlight()
   holdScroll()
   refreshAfterDialog()
