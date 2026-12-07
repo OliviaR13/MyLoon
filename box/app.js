@@ -49,9 +49,19 @@ run("watcher", () => {
   if (aboutCard) createWatcher(aboutCard, { size: 52, say: "left" });
 });
 run("settings", initSettings);
-run("pull", initPullToRefresh);
+/* 排查滚动抖动用的临时开关：网址后加 ?off=clip,blur,pull,glass（逗号分隔）可逐项关掉可疑项，找到原因后会删掉 */
+const off = new Set((new URLSearchParams(location.search).get("off") || "").split(","));
+if (off.has("clip") || off.has("blur")) {
+  const css = document.createElement("style");
+  css.textContent =
+    (off.has("clip") ? "html,.shell{overflow-x:visible!important}" : "") +
+    (off.has("blur") ? ".dock::before,.dock-blur{display:none!important}" : "");
+  document.head.append(css);
+}
+if (!off.has("pull")) run("pull", initPullToRefresh);
 run("account", initAccount);
-run("glass", initGlass);
+if (off.has("glass")) document.documentElement.classList.add("ui-ready");
+else run("glass", initGlass);
 run("filter-pop", initFilterPop);
 
 els.refresh?.addEventListener("click", () => load(true));
