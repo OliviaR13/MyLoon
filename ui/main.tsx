@@ -138,7 +138,7 @@ function FilterBridge({ box }: { box: HTMLElement }) {
   const options = chips.map((c) => ({ value: c.dataset.name!, label: `${c.dataset.name} ${c.querySelector('small')?.textContent ?? ''}` }))
   const value = chips.find((c) => c.getAttribute('aria-pressed') === 'true')?.dataset.name ?? null
   return (
-    <GlassSelect label={<span className="sr-only">按分类筛选</span>} placeholder="分类" options={options} value={value} disabled={!chips.length} className="ui-filter"
+    <GlassSelect label={<span className="sr-only">按分类筛选</span>} placeholder="分类" tempo="quick" options={options} value={value} disabled={!chips.length} className="ui-filter"
       onValueChange={(v) => chips.find((c) => c.dataset.name === v)?.click()} />
   )
 }
@@ -150,7 +150,7 @@ function SortBridge({ box }: { box: HTMLElement }) {
   const pin = box.querySelector<HTMLButtonElement>('.sort-pin')
   const mark = (b: Element | null) => <span aria-hidden="true" className="ui-mark">{b?.getAttribute('aria-checked') === 'true' ? '✓' : ''}</span>
   return (
-    <GlassDropdownMenu>
+    <GlassDropdownMenu tempo="quick">
       <GlassDropdownMenuTrigger className="ui-sort" aria-label={box.querySelector('.sort-btn')?.getAttribute('aria-label') ?? '排序'}>
         {`⇅ ${box.querySelector('.sort-text')?.textContent ?? ''}`}
       </GlassDropdownMenuTrigger>
@@ -274,6 +274,8 @@ export function mount() {
   document.head.append(css)
   // 吸顶栏里的玻璃不跟页面滚动走（见 build.sh 里的补丁）
   $('.dock')?.setAttribute('data-glass-pinned', '')
+  // 列表里的卡片按钮跟着页面一起走，背后的东西不变：页面滚动时不用重绘
+  $('#results')?.setAttribute('data-glass-still', '')
   aimFavFlight()
   holdScroll()
   refreshAfterDialog()
