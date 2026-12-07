@@ -13,9 +13,9 @@ git -C upstream checkout -q "$REF"
 f=upstream/src/components/liquid-glass/glass-layer.tsx
 perl -0pi -e 's/(\n[ \t]*)(const key = `\$\{target\.width\})/$1const PIN = !!host.closest("[data-glass-pinned]")$1$2/; s/Math\.round\(scrollX\)/Math.round(PIN ? 0 : scrollX)/; s/Math\.round\(scrollY\)/Math.round(PIN ? 0 : scrollY)/; s/lx - page\.lx \+ scrollX - page\.sx/lx - page.lx + (PIN ? 0 : scrollX) - page.sx/; s/ly - page\.ly \+ scrollY - page\.sy/ly - page.ly + (PIN ? 0 : scrollY) - page.sy/; s/scrollX === page\.sx && scrollY === page\.sy/(PIN ? 0 : scrollX) === page.sx \&\& (PIN ? 0 : scrollY) === page.sy/; s/page\.sx = scrollX/page.sx = PIN ? 0 : scrollX/; s/page\.sy = scrollY/page.sy = PIN ? 0 : scrollY/; s/const carried = rides && byScroll/const carried = PIN || (rides \&\& byScroll)/; s/\(holds \? recoloured :/(PIN ? (moved || recoloured) : holds ? recoloured :/; s/(const onScroll = \(e: Event\) => \{)/$1\n      if (host.closest("[data-glass-pinned],[data-glass-still]")) return/' "$f"
 grep -c "PIN" "$f" | grep -qx 9 || { echo "补丁没打上（上游文件变了？）"; exit 1; }
-# 同样：下拉框（排序、筛选弹出层，glass-popup.tsx）的触发按钮在吸顶栏里时，页面滚动不再让它重绘。
+# 同样：下拉框（排序、筛选弹出层，glass-popup.tsx）的触发按钮在吸顶栏里时，页面滚动不再让它重绘（弹出层打开时照常重绘，否则弹层里映出的页面内容会停在旧位置）。
 fp=upstream/src/components/liquid-glass/glass-popup.tsx
-perl -0pi -e 's/(const onScroll = \(ev: Event\) => \{)/$1\n      if (el.closest("[data-glass-pinned]")) return/' "$fp"
+perl -0pi -e 's/(const onScroll = \(ev: Event\) => \{)/$1\n      if (el.closest("[data-glass-pinned]") \&\& !panelView) return/' "$fp"
 grep -c "data-glass-pinned" "$fp" | grep -qx 1 || { echo "glass-popup 补丁没打上"; exit 1; }
 [ -d node_modules ] || npm install --no-audit --no-fund
 rm -rf ../box/js/ui && mkdir -p ../box/js/ui
