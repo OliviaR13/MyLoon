@@ -70,7 +70,8 @@ html:not(.ui-ready) .toolbar{min-height:98px}
 @keyframes ui-fallback{to{visibility:visible}}
 
 /* 原版玻璃的画布比本体大一圈（画阴影和折射），会把页面撑宽、iPhone 上整页向左缩进：裁掉横向溢出 */
-html,.shell{overflow-x:clip}
+/* 只裁吸顶栏自己（它本来就和视口一样宽）。不能裁 html 或 .shell：它们是吸顶栏的祖先，iOS 上会让吸顶栏每帧抖 1~2pt */
+.dock{overflow-x:clip}
 
 /* 注销弹窗：滑动确认的玻璃画布比本体大一圈，撑出横向滚动，可以左右拖动整张卡片 */
 .del-card{overflow-x:hidden}
