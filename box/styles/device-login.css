@@ -1,0 +1,7 @@
+/* 手机确认登录的两个弹窗：二维码 + 两位核对数字 */
+.device-card{text-align:center}
+.device-card .conflict-actions{flex-wrap:wrap}
+.device-qr svg{display:block;width:min(220px,100%);height:auto;margin:0 auto;border-radius:var(--r-md)}
+#deviceStage[data-over]{opacity:.25}
+.device-code{margin:10px 0;font:700 40px/1.1 var(--mono);letter-spacing:.12em}
+#approveFrom{font-weight:600}

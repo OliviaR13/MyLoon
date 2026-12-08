@@ -18,6 +18,7 @@
    - js/manifest.js     Cloudflare Turnstile 人机验证与清单加载
    - js/settings.js     设置面板：主题、卡片显示项、全屏与双列布局、恢复默认设置
    - js/account.js      GitHub / Google 账号登录与收藏/偏好云端同步
+   - js/device-login.js 手机确认登录（扫码 / 打开页面自动弹出确认），二维码生成在 js/qr.js
    - js/pull.js         触屏下拉刷新 × 灵动岛动效 */
 
 import { els } from "./js/dom.js";
@@ -29,6 +30,7 @@ import { createWatcher } from "./js/watcher.js";
 import { initSettings } from "./js/settings.js";
 import { initPullToRefresh } from "./js/pull.js";
 import { initAccount } from "./js/account.js";
+import { initDeviceLogin } from "./js/device-login.js";
 import { load } from "./js/manifest.js";
 import { initGlass } from "./js/glass.js";
 import { initFilterPop } from "./js/filter-pop.js";
@@ -59,6 +61,7 @@ if (off.has("clip") || off.has("blur")) {
   document.head.append(css);
 }
 if (!off.has("pull")) run("pull", initPullToRefresh);
+run("device-login", initDeviceLogin);
 run("account", initAccount);
 if (off.has("glass")) document.documentElement.classList.add("ui-ready");
 else run("glass", initGlass);
