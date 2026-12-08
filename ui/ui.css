@@ -35,3 +35,12 @@ html.ui-bar .toolbar { flex-direction: column; align-items: stretch; gap: 10px; 
 .ui-mark { display: inline-block; width: 1em; flex: none; }
 /* 下拉框的弹出面板（排序、分类筛选）：高斯模糊磨砂，和页面上其他磨砂控件同一套材质（--ap-*）。原版的回退样式是固定的白/黑底，这里换成站点的变量 */
 html:root [data-glass-popup][data-glass-off] { background: var(--ap-bg); border: 1px solid var(--ap-line); -webkit-backdrop-filter: var(--ap-filter); backdrop-filter: var(--ap-filter); box-shadow: 0 14px 36px rgb(var(--shadow) / .18); }
+/* 面板从触发按钮里「长出来」：原版玻璃面板的展开动效，用 CSS 在磨砂面板上重做（面板从按钮的位置弹簧式放大，选项依次淡入）；收起时先缩回按钮再消失 */
+html:root [data-glass-popup][data-glass-off] { transform-origin: var(--transform-origin, 0 0); }
+html:root [data-glass-popup][data-glass-off][data-open]:not([data-ending-style]) { animation: pop-grow .46s cubic-bezier(.22,1.18,.36,1) both; }
+html:root [data-glass-popup][data-glass-off][data-ending-style] { animation: pop-shrink .2s cubic-bezier(.4,0,.2,1) both; }
+html:root [data-glass-popup][data-glass-off][data-open]:not([data-ending-style]) :is([role=option],[role=menuitem],[data-glass-item]) { animation: pop-item .34s cubic-bezier(.22,1,.36,1) calc(70ms + var(--glass-i, 0) * 30ms) both; }
+@keyframes pop-grow { from { opacity: 0; transform: scale(.55, .3); border-radius: 22px; } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes pop-shrink { to { opacity: 0; transform: scale(.7, .4); } }
+@keyframes pop-item { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html:root [data-glass-popup][data-glass-off], html:root [data-glass-popup][data-glass-off] * { animation-duration: .01s !important; animation-delay: 0s !important; } }
