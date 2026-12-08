@@ -3,7 +3,7 @@
   "description": "OliviaR13 的 Loon 插件合集与一键安装盒子",
   "repository": "https://github.com/OliviaR13/MyLoon",
   "rawBase": "https://raw.githubusercontent.com/OliviaR13/MyLoon/main/",
-  "generatedAt": "2026-12-03T04:52:32.563019+00:00",
+  "generatedAt": "2026-12-08T13:15:12.022645+00:00",
   "plugins": [
     {
       "id": "Apns",
@@ -24,6 +24,26 @@
       "homepage": "https://github.com/ttyyss2233/Tool",
       "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png",
       "description": "将苹果 APNs 推送相关域名与 IP 段（push.apple.com、akadns.net、apple.com.edgekey.net 及 17.x 段）统一走 PROXY 策略，用于修复通知延迟或收不到的问题。规则原作者 @ttyyss2233，本插件仅由 Shadowrocket 模块移植为 Loon 格式，规则版权归原作者所有。安装后请在插件详情页的「代理指向的策略」中选择用于代理的策略组或节点，未选择时默认使用全局策略的第一个节点。设置完成后请开关一次飞行模式，断开所有已建立的连接才会生效。请将本插件放在配置文件中 GEOIP,CN,DIRECT 等国内直连规则之前，否则规则可能被提前匹配而失效。"
+    },
+    {
+      "id": "Apple_HLS_Direct",
+      "name": "Apple 视频流直连",
+      "file": "plugin/Apple_HLS_Direct.plugin",
+      "version": "1.0.0",
+      "author": "OliviaR13",
+      "category": "直连分流",
+      "tags": [
+        "直连分流"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": false,
+      "date": "2026-12-08",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://www.google.com/s2/favicons?sz=128&domain=apple.com",
+      "description": "将 hls.itunes.apple.com 视频流设为 DIRECT 直连，不消耗节点流量。请将本插件放在其他代理规则和 FINAL 之前。若直连后视频无法播放或卡顿，停用本插件即可。"
     },
     {
       "id": "DeepL",
