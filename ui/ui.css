@@ -33,3 +33,5 @@ html.ui-bar .toolbar { flex-direction: column; align-items: stretch; gap: 10px; 
 .ui-filter { width: 11rem; gap: 0; }
 .ui-filter button { height: 2.5rem; font-size: 14px; }
 .ui-mark { display: inline-block; width: 1em; flex: none; }
+/* 下拉框的弹出面板（排序、分类筛选）：高斯模糊磨砂，和页面上其他磨砂控件同一套材质（--ap-*）。原版的回退样式是固定的白/黑底，这里换成站点的变量 */
+html:root [data-glass-popup][data-glass-off] { background: var(--ap-bg); border: 1px solid var(--ap-line); -webkit-backdrop-filter: var(--ap-filter); backdrop-filter: var(--ap-filter); box-shadow: 0 14px 36px rgb(var(--shadow) / .18); }
