@@ -75,6 +75,9 @@ html:not(.ui-ready) .toolbar{min-height:98px}
 
 /* 注销弹窗：滑动确认的玻璃画布比本体大一圈，撑出横向滚动，可以左右拖动整张卡片 */
 .del-card{overflow-x:hidden}
+/* 滑动确认和勾选框的玻璃画布比本体大一圈，会把卡片撑得能上下滑：把画布裁在各自的槽位里（槽位四周留 10px 给阴影） */
+.del-card .ui-slot{margin:-10px;padding:10px;overflow:clip}
+.del-card .del-ack-ui{margin-block:0}
 
 /* 吸顶栏的玻璃只能「看见」页面元素（看不到 ::before 的渐变和 backdrop-filter 的模糊），滚过它下面的卡片文字会清清楚楚折射进药丸里：在每个药丸后面垫一块页面底色，玻璃折射到的就只有底色 */
 .ui-search,.ui-tools>div,#tabs + .ui-slot>*{background:var(--bg)}
