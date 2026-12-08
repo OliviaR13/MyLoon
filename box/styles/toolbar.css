@@ -125,7 +125,7 @@ mark.hit{padding:0 .08em;border-radius:3px;background:color-mix(in srgb,var(--ac
 
 /* 吸顶栏（#dock）：页签、搜索 / 排序、分类筛选一起固定在顶部，8 层渐进毛玻璃 */
 /* --dock-lift：下拉刷新时整页会下移（最多 80px），毛玻璃向上多铺一段，盖住吸顶栏上方露出的内容 */
-.dock{--dock-fade:48px;--dock-lift:96px;position:sticky;top:env(safe-area-inset-top);z-index:6;margin:0 -16px;padding:0 16px 8px}
+.dock{--dock-fade:48px;--dock-lift:96px;position:sticky;top:calc(env(safe-area-inset-top) + 10px);z-index:6;margin:0 -16px;padding:0 16px 8px}
 .dock::before,.dock-blur{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-1 * (env(safe-area-inset-top) + var(--dock-lift)));bottom:calc(-1 * var(--dock-fade));pointer-events:none;
   visibility:hidden;opacity:0;transition:opacity .25s,visibility 0s .25s}
 .dock::before{background:linear-gradient(to bottom,
@@ -152,6 +152,11 @@ mark.hit{padding:0 .08em;border-radius:3px;background:color-mix(in srgb,var(--ac
   -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - var(--dock-fade) * 7 / 8),transparent calc(100% - var(--dock-fade) * 6 / 8));mask-image:linear-gradient(to bottom,#000 calc(100% - var(--dock-fade) * 7 / 8),transparent calc(100% - var(--dock-fade) * 6 / 8))}
 .dock-blur i:nth-child(8){-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5);
   -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - var(--dock-fade) * 8 / 8),transparent calc(100% - var(--dock-fade) * 7 / 8));mask-image:linear-gradient(to bottom,#000 calc(100% - var(--dock-fade) * 8 / 8),transparent calc(100% - var(--dock-fade) * 7 / 8))}
+
+/* 改成单层高斯模糊：原来 8 层渐进模糊在手机上又贵又容易出一道道的边；一层模糊 + 底部渐隐，看起来更柔，也更省 */
+.dock-blur i:nth-child(n+2){display:none}
+.dock-blur i:nth-child(1){-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - var(--dock-fade)),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - var(--dock-fade)),transparent 100%)}
 
 /* 分类筛选与统计栏 */
 .filters{display:flex;gap:8px;overflow-x:auto;padding:12px 0 0;scrollbar-width:none}
@@ -221,7 +226,7 @@ mark.hit{padding:0 .08em;border-radius:3px;background:color-mix(in srgb,var(--ac
    排序按钮和搜索框一样带 backdrop-filter（下面有列表滚过）；分类 chip 十来个，只用半透明底色 + 发丝线，吸顶栏自己已经有渐进模糊垫着。 */
 .sort-btn.ap{background:var(--ap-bg);border-color:var(--ap-line);
   -webkit-backdrop-filter:var(--ap-filter);backdrop-filter:var(--ap-filter)}
-/* 菜单展开时按钮本身变透明（菜单接手），它的磨砂也要一起撤掉 */
+/* 菜单展开时按钮本身变透明（菜单接管），它的磨砂也要一起撤掉 */
 .sortwrap[data-open="true"] .sort-btn.ap{-webkit-backdrop-filter:none;backdrop-filter:none}
 .sort-menu{background:var(--ap-bg);border-color:var(--ap-line);
   -webkit-backdrop-filter:var(--ap-filter);backdrop-filter:var(--ap-filter)}
