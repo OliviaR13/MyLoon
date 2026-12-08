@@ -1,0 +1,12 @@
+#!name = Apple 视频流直连
+#!desc = 将 hls.itunes.apple.com 视频流设为 DIRECT 直连，不消耗节点流量。请将本插件放在其他代理规则和 FINAL 之前。若直连后视频无法播放或卡顿，停用本插件即可。
+#!tag = 直连分流
+#!system = iOS
+#!author = OliviaR13
+#!version = 1.0.0
+#!date = 2026-12-08
+#!homepage = https://www.github.com/OliviaR13
+#!icon = https://www.google.com/s2/favicons?sz=128&domain=apple.com
+
+[Rule]
+DOMAIN,hls.itunes.apple.com,DIRECT
