@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12110f" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="在这台手机上确认电脑的登录请求。">
+  <link rel="icon" href="./icon.png" type="image/png">
+  <title>确认登录 · OliviaR13's Loon Box</title>
+  <script src="./js/theme-init.js"></script>
+  <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles/base.css">
+  <style>
+    [hidden]{display:none !important}
+    .card{margin-top:18px;padding:22px 18px 18px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);
+      box-shadow:0 10px 30px rgb(var(--shadow) / .08);animation:rise .5s var(--spring) both}
+    @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+    .center{text-align:center}
+    .eyebrow{margin:0 0 6px;color:var(--muted);font-size:13px;font-weight:600}
+    .code{margin:6px 0 4px;font:700 64px/1.05 var(--mono);letter-spacing:.14em;text-indent:.14em;font-variant-numeric:tabular-nums}
+    .from{margin:0;font-size:15px;font-weight:650}
+    .left{margin:4px 0 0;color:var(--muted);font-size:13px}
+    .warn{margin:16px 0 0;padding:12px 14px;border-radius:var(--r-md);background:var(--chip);color:var(--muted);font-size:13.5px;line-height:1.65;text-align:left}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+    .actions .btn{flex:1 1 130px;min-height:48px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+    .err{margin:14px 0 0;color:#c0392b;font-size:14px;line-height:1.55;text-align:center}
+    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .err{color:#ff8a7a}}
+    :root[data-theme="dark"] .err{color:#ff8a7a}
+    .lead{margin:0 0 4px;font-size:16px;font-weight:650;line-height:1.5}
+    .sub{margin:0;font-size:13.5px;line-height:1.6;color:var(--muted)}
+    .spin{display:none;width:14px;height:14px;border:2px solid color-mix(in srgb,currentColor 35%,transparent);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite}
+    .btn[data-busy] .spin{display:inline-block}
+    .btn[data-busy]:disabled{opacity:.85}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .sk{margin-top:18px;padding:22px 18px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card)}
+    .sk i{display:block;margin:0 auto;border-radius:8px;background:linear-gradient(90deg,var(--chip) 25%,color-mix(in srgb,var(--chip) 55%,var(--card)) 50%,var(--chip) 75%);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
+    .sk .l1{width:40%;height:14px}.sk .l2{width:62%;height:56px;margin-top:14px}.sk .l3{width:50%;height:14px;margin-top:14px}
+    @keyframes shimmer{to{background-position:-200% 0}}
+    .mark{display:block;width:56px;height:56px;margin:0 auto 10px;fill:none;stroke:var(--accent);stroke-linecap:round;stroke-linejoin:round}
+    .mark circle{stroke-width:2.5;stroke-dasharray:151;stroke-dashoffset:151;animation:draw .6s var(--ease) .05s forwards}
+    .mark path{stroke-width:3;stroke-dasharray:40;stroke-dashoffset:40;animation:draw .4s var(--ease) .5s forwards}
+    .mark[data-kind="no"]{stroke:var(--muted)}
+    .mark[data-kind="ok"] .x,.mark[data-kind="no"] .tick{display:none}
+    @keyframes draw{to{stroke-dashoffset:0}}
+    .done h2{margin:6px 0;font-size:18px;font-weight:650;letter-spacing:-.02em}
+    html[data-reduce-motion] *,html[data-reduce-motion] *::before,html[data-reduce-motion] *::after{animation-duration:.01ms !important;animation-delay:0s !important;transition-duration:.01ms !important}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;transition-duration:.01ms !important}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="head">
+      <a href="./" aria-label="返回首页"><img class="logo" src="./icon.png" alt="" width="44" height="44"></a>
+      <div class="head-text">
+        <h1><span class="h1-eyebrow">OliviaR13's</span>确认登录</h1>
+        <p>在这台手机上确认电脑的登录请求</p>
+      </div>
+    </header>
+
+    <div class="sk" id="loading" role="status" aria-live="polite" aria-label="正在读取登录请求"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
+
+    <!-- 手机还没登录：先去首页登录，登录完会自动回到这里 -->
+    <section class="card center" id="login" hidden>
+      <p class="lead">请先在这台手机上登录</p>
+      <p class="sub">登录后会自动回到这里，再确认电脑的登录请求。</p>
+      <div class="actions"><a class="btn btn-primary" href="./">去登录</a></div>
+    </section>
+
+    <!-- 确认 / 拒绝 -->
+    <section class="card center" id="ask" hidden aria-labelledby="askTitle">
+      <p class="eyebrow" id="askTitle">允许这台设备登录你的账号？</p>
+      <div class="code" id="code" aria-label="核对数字"></div>
+      <p class="from" id="from"></p>
+      <p class="left" id="left" role="timer"></p>
+      <p class="warn">请核对电脑屏幕上的数字与这里一致。只有当你本人正在那台设备上登录时才确认；别人发来的二维码或链接请拒绝。</p>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div class="actions">
+        <button class="btn btn-ghost" id="no" type="button">拒绝</button>
+        <button class="btn btn-primary" id="ok" type="button"><i class="spin" aria-hidden="true"></i><span>确认登录</span></button>
+      </div>
+    </section>
+
+    <section class="card center done" id="done" hidden>
+      <svg class="mark" id="mark" data-kind="ok" viewBox="0 0 56 56" aria-hidden="true">
+        <circle cx="28" cy="28" r="24"/><path class="tick" d="M17 29l8 8 14-16"/><path class="x" d="M20 20l16 16M36 20L20 36"/>
+      </svg>
+      <h2 id="doneTitle"></h2>
+      <p class="sub" id="doneText" role="status"></p>
+      <div class="actions"><a class="btn btn-ghost" href="./">返回首页</a></div>
+    </section>
+
+    <section class="card center" id="end" hidden>
+      <p class="lead" id="endTitle"></p>
+      <p class="sub" id="endSub"></p>
+      <div class="actions">
+        <button class="btn btn-ghost" id="retry" type="button" hidden>重试</button>
+        <a class="btn btn-primary" href="./">返回首页</a>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./js/device-approve.js"></script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 /* 手机确认登录（/api/auth/device）：独立的一种登录方式，不改动 GitHub / Google / 通行密钥的流程。
-   未登录的一端显示二维码和两位数；已登录的手机扫码，或打开本站时自动弹出确认。 */
+   未登录的一端显示二维码和两位数；已登录的手机扫码后会打开独立的确认页（/device，见 device-approve.js），
+   或者打开本站时自动弹出确认。 */
 import { $id } from "./dom.js";
 import { toast } from "./toast.js";
 import { assertPasskey } from "./passkey.js";
@@ -72,6 +73,14 @@ function mount() {
 }
 
 export function initDeviceLogin() {
+  // 旧版二维码（/?device=…）：直接转到新的确认页，已经打印 / 发出去的码也能用
+  const url = new URL(location.href);
+  const scanned = url.searchParams.get("device");
+  if (scanned && /^[0-9a-f]{32}$/.test(scanned)) {
+    location.replace("/device?id=" + scanned);
+    return;
+  }
+
   mount();
   const row = $id("deviceRow");
   const wait = $id("deviceDialog");
@@ -85,12 +94,8 @@ export function initDeviceLogin() {
   let asking = null;
   const seen = new Set();
 
-  // 扫码进来的链接：记下请求号，从地址栏里去掉
-  const url = new URL(location.href);
   if (url.searchParams.get("login") === "device") toast("已通过手机确认登录");
-  const scanned = url.searchParams.get("device");
   if (scanned) {
-    if (/^[0-9a-f]{32}$/.test(scanned)) session.set(scanned);
     url.searchParams.delete("device");
     history.replaceState(null, "", url.pathname + url.search);
   }
@@ -125,7 +130,8 @@ export function initDeviceLogin() {
     if (mine !== run) return;
     remembered = made.remembered || "";
     paintRow();
-    const svg = qrSvg(location.origin + "/?device=" + made.id);
+    // 手机扫码后打开独立的确认页，而不是首页
+    const svg = qrSvg(location.origin + "/device?id=" + made.id);
     if (svg) $id("deviceQr").append(svg);
     $id("deviceCode").textContent = made.code;
     $id("deviceOther").hidden = !remembered;
@@ -158,18 +164,20 @@ export function initDeviceLogin() {
   /* ---------- 已登录的手机 ---------- */
   async function check() {
     if (!enabled || !signedIn || ask.open || wait.open) return;
-    const id = session.get();
+    // 刚才是扫码来的、但手机当时还没登录：登录完回到首页后，送回确认页继续
+    const pendingId = session.get();
+    if (pendingId && /^[0-9a-f]{32}$/.test(pendingId)) {
+      session.set("");
+      location.assign("/device?id=" + pendingId);
+      return;
+    }
     let found;
     try {
-      found = (await call("/api/auth/device/pending" + (id ? "?id=" + id : ""))).request;
+      found = (await call("/api/auth/device/pending")).request;
     } catch {
       return;
     }
-    if (!found) {
-      if (id) { session.set(""); toast("这个登录请求已过期，请在电脑上重新生成"); }
-      return;
-    }
-    if (ask.open || seen.has(found.id)) return;
+    if (!found || ask.open || seen.has(found.id)) return;
     asking = found;
     $id("approveCode").textContent = found.code;
     $id("approveFrom").textContent = [found.device, found.place].filter(Boolean).join(" · ");
