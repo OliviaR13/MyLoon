@@ -12,7 +12,7 @@ import("./glass-sweep.js").then((m) => { sweep = m; }).catch(() => {});
    其注明沿用 glimm 的 "Toggle the theme" 演示 (glimm.dev/demos/theme, MIT) */
 const TURN = {
   look: "band",
-  gather: 160, // 原站 620
+  gather: 60, // 原站 620。点下去到页面开始换色的固定等待就是它，越小越跟手
   hold: 1,
   strike: 1,
   snap: 200, // 原站 440
