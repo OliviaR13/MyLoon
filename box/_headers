@@ -33,6 +33,12 @@
 /deletion.html
   Cache-Control: no-cache
 
+/device
+  Cache-Control: no-cache
+
+/device.html
+  Cache-Control: no-cache
+
 /app.js
   Cache-Control: no-cache
 
