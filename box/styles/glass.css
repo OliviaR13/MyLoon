@@ -28,6 +28,9 @@
 
 /* Grow：排序菜单的玻璃边缘 */
 .sort-menu[data-open="true"]{box-shadow:inset 0 1px 0 var(--lg-hi),0 14px 36px rgb(var(--shadow) / .18)}
+/* 收起后撤掉磨砂层：隐藏的元素带着 backdrop-filter，iOS Safari 在整页换主题（WebGL 波纹覆盖）后会把它的旧图层残留在屏幕上，
+   表现为一块半透明的排序菜单幽灵面板。收起动画是缩小到按钮大小，没有磨砂几乎看不出区别 */
+.sort-menu:not([data-open="true"]){-webkit-backdrop-filter:none;backdrop-filter:none}
 
 /* Rise：弹窗是磨砂玻璃，从下方升起（注销弹窗保留它自己的进出场） */
 .conflict-dialog::backdrop{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
