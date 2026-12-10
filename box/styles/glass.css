@@ -47,7 +47,7 @@
 .conflict-card{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:var(--ap-filter);backdrop-filter:var(--ap-filter);
   box-shadow:inset 0 1px 0 var(--lg-hi),0 18px 50px rgb(var(--shadow) / .28)}
 .conflict-dialog:not(.del-dialog)[open] .conflict-card{animation:lg-rise .42s var(--spring) both}
-@keyframes lg-rise{from{opacity:0;transform:translateY(-18px) scale(.95)}}
+@keyframes lg-rise{from{opacity:0;transform:translateY(18px) scale(.95)}}
 
 /* Part：展开的内容带一点回弹、从模糊变清晰 */
 .detail .d-fold[open]>.d-notes{animation:lg-clear .42s var(--spring)}
