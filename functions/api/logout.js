@@ -1,4 +1,5 @@
 import { clearCookie, getSession, json, sameOrigin } from "../_lib/auth.js";
+import { removeSession } from "../_lib/login-sessions.js";
 import { revokeSession } from "../_lib/revoked-sessions.js";
 import { isAuthUnavailable } from "../_lib/auth-error.js";
 
@@ -19,7 +20,10 @@ export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "forbidden" }, 403);
   try {
     const user = await getSession(request, env);
-    if (user?.sid) await revokeSession(env, user.sid, user.id, user.exp);
+    if (user?.sid) {
+      await revokeSession(env, user.sid, user.id, user.exp);
+      await removeSession(env, user.sid); // 从「已登录设备」列表里去掉
+    }
   } catch (err) {
     if (!isAuthUnavailable(err)) throw err;
     return cleared({ error: "auth_unavailable" }, 503);
