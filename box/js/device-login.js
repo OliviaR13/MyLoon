@@ -1,13 +1,14 @@
 /* 手机确认登录（/api/auth/device）：独立的一种登录方式，不改动 GitHub / Google / 通行密钥的流程。
-   未登录的一端显示二维码和两位数；已登录的手机扫码后会打开独立的确认页（/device，见 device-approve.js），
-   或者打开本站时自动弹出确认。 */
+   未登录的一端显示二维码和两位数；已登录的手机扫码后会打开独立的确认页（/device，见 device-approve.js）。
+   电脑上点「手机确认」（已记住账号）时，手机只要开着本站，就会在几秒内自动跳到确认页。 */
 import { $id } from "./dom.js";
 import { toast } from "./toast.js";
-import { assertPasskey } from "./passkey.js";
 import { qrSvg } from "./qr.js";
 
 const KEY = "myloon_box_device_request";
+const SEEN = "myloon_box_device_seen";
 const POLL_MS = 2000;
+const WATCH_MS = 3000;
 
 const call = async (url, body) => {
   const res = await fetch(url, {
@@ -22,10 +23,12 @@ const call = async (url, body) => {
   return data;
 };
 
-const session = {
-  get: () => { try { return sessionStorage.getItem(KEY) || ""; } catch { return ""; } },
-  set: (v) => { try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch { /* 隐私模式 */ } },
-};
+const store = (key) => ({
+  get: () => { try { return sessionStorage.getItem(key) || ""; } catch { return ""; } },
+  set: (v) => { try { v ? sessionStorage.setItem(key, v) : sessionStorage.removeItem(key); } catch { /* 隐私模式 */ } },
+});
+const session = store(KEY); // 扫码来了但手机还没登录：登录后送回确认页
+const seenId = store(SEEN); // 已经自动跳转过的请求号，同一个请求不重复跳
 
 // 页面结构和样式由本模块自己插入，现有登录的标记和脚本不用改
 const ROW = `
@@ -44,19 +47,6 @@ const DIALOGS = `
 <button class="btn btn-ghost" id="deviceOther" type="button" hidden>换个账号</button>
 <button class="btn btn-ghost" id="deviceCancel" type="button">取消</button>
 <button class="btn btn-primary" id="deviceRetry" type="button" hidden>重新生成</button>
-</div>
-</div>
-</dialog>
-
-<dialog class="conflict-dialog" id="approveDialog" aria-labelledby="approveTitle">
-<div class="conflict-card device-card">
-<h2 id="approveTitle">允许这台设备登录你的账号？</h2>
-<div class="device-code" id="approveCode"></div>
-<p id="approveFrom"></p>
-<p>只有当你本人正在那台设备上登录、并且数字一致时才确认。别人发来的二维码或链接请拒绝。</p>
-<div class="conflict-actions">
-<button class="btn btn-ghost" id="approveNo" type="button">拒绝</button>
-<button class="btn btn-primary" id="approveOk" type="button">确认登录</button>
 </div>
 </div>
 </dialog>`;
@@ -84,15 +74,13 @@ export function initDeviceLogin() {
   mount();
   const row = $id("deviceRow");
   const wait = $id("deviceDialog");
-  const ask = $id("approveDialog");
-  if (!row || !wait || !ask) return;
+  if (!row || !wait) return;
 
   let enabled = false;
   let signedIn = null; // null：还不知道
   let remembered = "";
   let run = 0; // 每次发起 / 关闭加一，旧的轮询自己停下
-  let asking = null;
-  const seen = new Set();
+  let watching = 0;
 
   if (url.searchParams.get("login") === "device") toast("已通过手机确认登录");
   if (scanned) {
@@ -136,7 +124,7 @@ export function initDeviceLogin() {
     $id("deviceCode").textContent = made.code;
     $id("deviceOther").hidden = !remembered;
     note(remembered
-      ? "在手机上打开 Loon Box 会自动弹出确认，也可以扫码。请核对两边数字一致。"
+      ? "手机上打开着 Loon Box 的话会自动跳到确认页，也可以扫码。请核对两边数字一致。"
       : "用手机相机扫码，在手机上确认。请核对两边数字一致。");
     const until = Date.now() + made.expiresIn * 1000;
     while (mine === run && Date.now() < until) {
@@ -162,12 +150,13 @@ export function initDeviceLogin() {
   wait.addEventListener("close", () => { run++; });
 
   /* ---------- 已登录的手机 ---------- */
+  // 有待确认的请求就直接跳到确认页；同一个请求只自动跳一次，免得关掉确认页后又被拉回来
   async function check() {
-    if (!enabled || !signedIn || ask.open || wait.open) return;
-    // 刚才是扫码来的、但手机当时还没登录：登录完回到首页后，送回确认页继续
+    if (!enabled || !signedIn || wait.open) return;
     const pendingId = session.get();
     if (pendingId && /^[0-9a-f]{32}$/.test(pendingId)) {
       session.set("");
+      seenId.set(pendingId);
       location.assign("/device?id=" + pendingId);
       return;
     }
@@ -177,48 +166,21 @@ export function initDeviceLogin() {
     } catch {
       return;
     }
-    if (!found || ask.open || seen.has(found.id)) return;
-    asking = found;
-    $id("approveCode").textContent = found.code;
-    $id("approveFrom").textContent = [found.device, found.place].filter(Boolean).join(" · ");
-    $id("approveOk").disabled = $id("approveNo").disabled = false;
-    ask.showModal();
+    if (!found || found.id === seenId.get()) return;
+    seenId.set(found.id);
+    location.assign("/device?id=" + found.id);
   }
 
-  const done = (message) => {
-    if (asking) seen.add(asking.id);
-    session.set("");
-    ask.close();
-    toast(message);
-  };
-
-  $id("approveOk").addEventListener("click", async () => {
-    const id = asking?.id;
-    if (!id) return;
-    $id("approveOk").disabled = $id("approveNo").disabled = true;
-    try {
-      const opt = await call("/api/auth/device/approve", { id, action: "options" });
-      const assertion = opt.mode === "passkey" ? await assertPasskey(opt) : undefined;
-      await call("/api/auth/device/approve", { id, action: "approve", assertion });
-      done("已确认，电脑上会自动登录");
-    } catch (err) {
-      if (err.status === 410) return done("这个登录请求已过期");
-      $id("approveOk").disabled = $id("approveNo").disabled = false;
-      if (err.name !== "NotAllowedError") toast("确认没有成功，请重试");
-    }
-  });
-  $id("approveNo").addEventListener("click", async () => {
-    const id = asking?.id;
-    if (!id) return;
-    try { await call("/api/auth/device/approve", { id, action: "deny" }); } catch { /* 请求会自己过期 */ }
-    done("已拒绝这次登录");
-  });
-  // Esc 只是先关掉，不算拒绝；这次打开页面不再重复弹
-  ask.addEventListener("cancel", () => { if (asking) seen.add(asking.id); session.set(""); });
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") check();
-  });
+  // 手机开着本站（页面可见）时持续检查；切走就停，切回来立刻查一次
+  function watch() {
+    clearInterval(watching);
+    if (document.visibilityState !== "visible" || !enabled || !signedIn) return;
+    check();
+    watching = setInterval(check, WATCH_MS);
+  }
+  document.addEventListener("visibilitychange", watch);
+  window.addEventListener("pageshow", watch); // 从后台 / 返回键恢复页面
+  window.addEventListener("online", watch);
 
   // 账号行显示出来表示已登录：页面打开时问一次，之后跟着它变化（用别的方式登录、退出）
   const account = $id("accountRow");
@@ -226,7 +188,7 @@ export function initDeviceLogin() {
     if (next === signedIn) return;
     signedIn = next;
     paintRow();
-    if (next) check();
+    watch();
   };
   new MutationObserver(() => follow(!account.hidden)).observe(account, { attributes: true, attributeFilter: ["hidden"] });
 
@@ -235,6 +197,7 @@ export function initDeviceLogin() {
     remembered = data.remembered || "";
     follow(!!me.user);
     paintRow();
+    watch();
     if (!me.user && session.get()) toast("请先在这台手机上登录，再确认电脑登录");
   }).catch(() => {});
 }
