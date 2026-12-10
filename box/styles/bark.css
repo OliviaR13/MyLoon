@@ -1,0 +1,25 @@
+/* 设置 → 账号管理 里的 Bark 密钥：默认密码样式的输入框，查看 / 修改前先验证本人 */
+.bark-box{display:grid;gap:10px;padding:2px 16px 14px}
+.bark-box[hidden]{display:none}
+.bark-field{position:relative}
+.bark-field input{width:100%;margin:0;padding:11px 46px 11px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg);color:var(--text);font:15px/1.3 var(--mono);letter-spacing:.04em;-webkit-user-select:text;user-select:text}
+.bark-field input::placeholder{color:var(--muted);letter-spacing:0;font-family:var(--font)}
+.bark-field input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.bark-field input[readonly]{background:var(--chip)}
+.bark-eye{position:absolute;right:4px;top:50%;display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;transform:translateY(-50%)}
+.bark-eye:disabled{opacity:.5;cursor:default}
+@media (hover:hover){.bark-eye:hover:not(:disabled){color:var(--text)}}
+.bark-msg{margin:0;font-size:13px;line-height:1.55;color:var(--muted)}
+.bark-msg[hidden]{display:none}
+.bark-msg[data-err]{color:#c0392b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bark-msg[data-err]{color:#ff8a7a}}
+:root[data-theme="dark"] .bark-msg[data-err]{color:#ff8a7a}
+.bark-reauth{padding:12px;border:1px solid color-mix(in srgb,var(--accent) 36%,var(--line));border-radius:var(--r-md)}
+.bark-reauth[hidden]{display:none}
+.bark-reauth p{margin:0 0 10px;font-size:13.5px;color:var(--text)}
+.bark-reauth-btns{display:flex;flex-wrap:wrap;gap:8px}
+.bark-reauth-btns .btn{display:inline-flex;align-items:center;text-decoration:none}
+.bark-reauth-btns .btn[hidden]{display:none}
+.bark-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.bark-actions .btn[hidden]{display:none}
+.bark-actions .btn[data-ask]{color:#c0392b;border-color:color-mix(in srgb,#c0392b 45%,var(--line))}

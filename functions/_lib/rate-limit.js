@@ -18,10 +18,11 @@ const LIMITS = {
   "device-start": 10,
   "device-poll": 90,
   "device-act": 30,
+  "bark-act": 20,
 };
 
 const ready = new WeakMap();
-const FAIL_CLOSED = new Set(["passkey-reg-opt", "passkey-reg-ver", "passkey-login-opt", "passkey-login-ver", "auth-github", "auth-google", "conflict", "account-delete", "account-delete-act", "device-start", "device-poll", "device-act"]);
+const FAIL_CLOSED = new Set(["passkey-reg-opt", "passkey-reg-ver", "passkey-login-opt", "passkey-login-ver", "auth-github", "auth-google", "conflict", "account-delete", "account-delete-act", "device-start", "device-poll", "device-act", "bark-act"]);
 const enc = new TextEncoder();
 
 function ensureTable(DB) {
