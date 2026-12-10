@@ -32,6 +32,13 @@
    表现为一块半透明的排序菜单幽灵面板。收起动画是缩小到按钮大小，没有磨砂几乎看不出区别 */
 .sort-menu:not([data-open="true"]){-webkit-backdrop-filter:none;backdrop-filter:none}
 
+/* 分类 / 排序的弹出面板（原版组件，挂在 body 下）：文字色直接用站点的 --text。
+   组件自带的文字色依赖它自己判断的深浅，手动切到深色而系统是浅色时会是深灰字压在深色磨砂底上，几乎看不见 */
+[data-glass-popup][data-glass-off]{color:var(--text)}
+[data-glass-popup][data-glass-off] :is([role=option],[role=menuitem],[data-glass-item]){color:var(--text)}
+[data-glass-popup][data-glass-off] :is([role=option],[role=menuitem],[data-glass-item]) *{color:inherit}
+[data-glass-popup][data-glass-off] :is([role=option][aria-selected="true"],[role=option][data-selected]){color:var(--accent-text)}
+
 /* Rise：弹窗是磨砂玻璃，从下方升起（注销弹窗保留它自己的进出场） */
 .conflict-dialog::backdrop{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .conflict-card{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:var(--ap-filter);backdrop-filter:var(--ap-filter);
