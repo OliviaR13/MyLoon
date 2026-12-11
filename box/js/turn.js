@@ -17,7 +17,7 @@ const TURN = {
   strike: 1,
   snap: 200, // 原站 440
   release: 220,
-  run: 1600, // 原站 2700
+  run: 1200, // 原站 2700。一趟播完之前再点只能直接换色，所以越短越跟手
   tight: 28,
   curve: 0.12,
   alpha: 1.1,
@@ -42,7 +42,10 @@ function settle() {
   swap.observe(document.documentElement);
 }
 
-/* 原版同一时间只播一趟，播放中再点会直接换色、没有动画。这里改为排队：等这一趟结束，接着播最后一次的选择 */
+/* 原版同一时间只播一趟，播放中再点会直接换色、没有动画。
+   以前这里改成了排队：等这一趟播完（1.6 秒），再播最后一次的选择，快速连点时就觉得「不跟手」。
+   现在：这一趟还在播，新的点击立刻换色（没有波纹）；只有「刚开播、颜色还没换」的那几十毫秒里的点击才短暂等一下，
+   免得两次点击的颜色顺序错乱。 */
 let started = 0; // 最近一趟开播的时间
 let landing = false; // 开播了但颜色还没换
 let timer = 0;
@@ -82,22 +85,25 @@ function turnTheme(control, change) {
   const run = () => {
     if (!sweep || motionOff()) return apply();
     const busy = Date.now() - started < 8000;
-    if (!(busy && landing)) {
-      /* 又点回了屏幕上现在的深浅：不用再播 */
-      if (busy && darkNow() === (to === "dark")) return apply();
-      const { at, keep, above } = sweep.sweepFrom(control, "center");
-      const unmark = coverOthers();
-      if (sweep.sweepPage({ at, keep, above, from: "top", colors: null, tune: { ...TURN, palette: PALETTE[to] }, work: Promise.resolve(), change: apply })) {
-        started = Date.now();
-        landing = true;
-        setTimeout(unmark, TURN.run + 800);
-        return;
-      }
-      unmark();
-      if (!busy) return apply();
+    if (busy && landing) {
+      /* 上一趟刚开播、颜色还没换：等它换完（几十毫秒）再处理这次点击 */
+      press();
+      timer = setTimeout(run, 40);
+      return;
     }
-    press(); // 上一趟换色时会把选中框改回它自己的设置，这里再指向最新的选择
-    timer = setTimeout(run, 80);
+    /* 又点回了屏幕上现在的深浅：不用再播 */
+    if (busy && darkNow() === (to === "dark")) return apply();
+    const { at, keep, above } = sweep.sweepFrom(control, "center");
+    const unmark = coverOthers();
+    if (sweep.sweepPage({ at, keep, above, from: "top", colors: null, tune: { ...TURN, palette: PALETTE[to] }, work: Promise.resolve(), change: apply })) {
+      started = Date.now();
+      landing = true;
+      setTimeout(unmark, TURN.run + 800);
+      return;
+    }
+    /* 开不了新的一趟（上一趟还在播）：不排队，直接换色 */
+    unmark();
+    apply();
   };
   run();
 }
