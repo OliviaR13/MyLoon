@@ -8,6 +8,7 @@ import { GlassTabs } from './upstream/src/components/liquid-glass/glass-tabs'
 import { GlassSlideToConfirm } from './upstream/src/components/liquid-glass/glass-slide-to-confirm'
 import { GlassSelect } from './upstream/src/components/liquid-glass/glass-select'
 import { GlassSearch } from './upstream/src/components/liquid-glass/glass-search'
+import { GlassBadge } from './upstream/src/components/liquid-glass/glass-badge'
 import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuSeparator, GlassDropdownMenuTrigger } from './upstream/src/components/liquid-glass/glass-dropdown-menu'
 // 与页面共用同一个模块实例（打包时保持外部引用）
 import { state } from '../state.js'
@@ -214,6 +215,31 @@ function Buttons() {
   })}</>
 }
 
+/** 「有更新」徽章：原版 GlassBadge 挂到 js/updates.js 在卡片名称行里放的空槽（.upd-slot）。
+ *  卡片每次重绘，槽位都是新的，所以和 Buttons 一样盯着列表的变化重新挂；颜色在 styles/updates.css 里换成站点强调色 */
+const slotKeys = new WeakMap<Element, number>()
+function Badges() {
+  const [, bump] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    const list = $('#results')
+    if (!list) return
+    let queued = false
+    const o = new MutationObserver(() => {
+      if (queued) return
+      queued = true
+      requestAnimationFrame(() => { queued = false; bump() })
+    })
+    o.observe(list, { childList: true, subtree: true })
+    bump()
+    return () => o.disconnect()
+  }, [])
+  return <>{[...document.querySelectorAll<HTMLElement>('#results .upd-slot')].map((slot) => {
+    let key = slotKeys.get(slot)
+    if (key === undefined) { key = ++seq; slotKeys.set(slot, key) }
+    return createPortal(<GlassBadge speed={0.35}>有更新</GlassBadge>, slot, String(key))
+  })}</>
+}
+
 function App() {
   const parts: ReactNode[] = []
   for (const el of document.querySelectorAll<HTMLButtonElement>('button.switch')) {
@@ -267,7 +293,7 @@ export function mount() {
   css.onload = () => {
     const host = document.body.appendChild(document.createElement('div'))
     // 槽位只创建一次：App 不订阅任何状态，只渲染一遍
-    createRoot(host).render(<><GlassStyles /><App /><Buttons /></>)
+    createRoot(host).render(<><GlassStyles /><App /><Buttons /><Badges /></>)
     // 等新控件画出来再撤掉首屏的隐藏（见 styles/toast-pull.css）
   }
   css.onerror = () => document.documentElement.classList.add('ui-ready')
