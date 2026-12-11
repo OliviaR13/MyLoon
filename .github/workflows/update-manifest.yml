@@ -28,6 +28,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 记下更新前的清单，最后一步拿它和新清单对比，找出有更新的插件
+      - name: Remember previous manifest
+        run: cp manifest.json "$RUNNER_TEMP/manifest.old.json"
+
       # ========================================
       # 2. 自动生成 manifest.json
       # ========================================
@@ -255,3 +259,15 @@ jobs:
             git pull --rebase
             git push
           fi
+
+      # ========================================
+      # 5. 通知：有插件更新了，给收藏了它、且设置了 Bark 的用户推送一条
+      #    需要仓库 Secrets：NOTIFY_URL（站点的 /api/internal/notify-updates 完整地址）和 NOTIFY_TOKEN
+      #    （与 Cloudflare 里的 NOTIFY_TOKEN 相同）。没配置就跳过；失败也不影响上面的清单更新。
+      # ========================================
+      - name: Notify plugin updates
+        continue-on-error: true
+        env:
+          NOTIFY_URL: ${{ secrets.NOTIFY_URL }}
+          NOTIFY_TOKEN: ${{ secrets.NOTIFY_TOKEN }}
+        run: python3 .github/tools/notify_updates.py "$RUNNER_TEMP/manifest.old.json"
