@@ -26,6 +26,13 @@
 .detail :is(.d-meta,.d-intro,.d-notes),.sheet .group{box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--ap-line),0 10px 28px rgb(var(--shadow) / .12)}
 .chip{box-shadow:inset 0 1px 0 var(--lg-hi)}
 
+/* 详情页底栏的按钮：弹窗里不挂原版的 WebGL 玻璃（它会截到下面的主页），所以用 CSS 画玻璃质感：
+   磨砂（背后滚过的文字被模糊掉，不再和按钮上的字叠在一起）、顶部高光、内描边、柔影；主按钮再叠一层自上而下的光泽 */
+.detail-actions .btn{-webkit-backdrop-filter:var(--ap-filter);backdrop-filter:var(--ap-filter);
+  box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--ap-line),0 6px 18px rgb(var(--shadow) / .18)}
+.detail-actions .btn:not(.btn-primary){background-color:var(--ap-bg)}
+.detail-actions .btn-primary{background-image:linear-gradient(to bottom,rgb(255 255 255 / .3),rgb(255 255 255 / 0) 55%)}
+
 /* Grow：排序菜单的玻璃边缘 */
 .sort-menu[data-open="true"]{box-shadow:inset 0 1px 0 var(--lg-hi),0 14px 36px rgb(var(--shadow) / .18)}
 /* 收起后撤掉磨砂层：隐藏的元素带着 backdrop-filter，iOS Safari 在整页换主题（WebGL 波纹覆盖）后会把它的旧图层残留在屏幕上，
