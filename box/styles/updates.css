@@ -1,0 +1,8 @@
+/* 收藏的插件有更新：卡片名称行里的徽章（js/updates.js 放槽位，ui/main.tsx 的 Badges 挂原版 GlassBadge） */
+.upd-slot{display:inline-flex;align-items:center;vertical-align:middle;position:relative;margin-left:6px;line-height:0}
+/* 原版徽章默认是蓝底白字，换成站点的强调色。这里不在 Tailwind 的层里，所以优先级高于组件自带的颜色类 */
+.upd-slot [data-glass-host]{position:relative;background-color:var(--accent);color:var(--accent-ink)}
+/* 原版组件没加载出来（或还没挂上）时，槽位还是空的：画一个简易徽章顶着 */
+.upd-slot:empty::before{content:"有更新";display:inline-block;padding:2px 9px;border-radius:999px;background:var(--accent);color:var(--accent-ink);
+  font-size:11px;font-weight:650;line-height:1.5}
+@media print{.upd-slot{display:none}}
