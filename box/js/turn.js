@@ -42,10 +42,11 @@ function settle() {
   swap.observe(document.documentElement);
 }
 
-/* 原版同一时间只播一趟，播放中再点会直接换色、没有动画。
-   以前这里改成了排队：等这一趟播完（1.6 秒），再播最后一次的选择，快速连点时就觉得「不跟手」。
-   现在：这一趟还在播，新的点击立刻换色（没有波纹）；只有「刚开播、颜色还没换」的那几十毫秒里的点击才短暂等一下，
-   免得两次点击的颜色顺序错乱。 */
+/* 原版同一时间只播一趟（一个全屏的视图过渡 + 一块共用的画布），不能叠着播第二趟。
+   所以：这一趟还在播时再点，不排队等它播完（那样要等 1 秒多才有反应，不跟手），
+   而是马上换色，并且这一次不去掐掉 CSS 的颜色过渡（settle），让页面淡着换过去，不是硬切；
+   和还在跑的那条波纹是同时发生的。
+   只有「刚开播、颜色还没换」的那几十毫秒里的点击才短暂等一下，免得两次点击的颜色顺序错乱。 */
 let started = 0; // 最近一趟开播的时间
 let landing = false; // 开播了但颜色还没换
 let timer = 0;
@@ -70,13 +71,14 @@ function coverOthers() {
 function turnTheme(control, change) {
   const t = control.dataset.themeOpt;
   const to = t === "system" ? (sysDark.matches ? "dark" : "light") : t;
-  /* change() 读的是最新的设置；排队时这一趟仍要落在它自己的颜色上，下一趟才有得换 */
-  const apply = () => {
+  /* change() 读的是最新的设置；排队时这一趟仍要落在它自己的颜色上，下一趟才有得换。
+     soft：不结束 CSS 过渡，让颜色淡着换（上一趟波纹还在播时用） */
+  const apply = (soft = false) => {
     change();
     if (t === "system") delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = t;
     landing = false;
-    settle();
+    if (!soft) settle();
   };
   /* 选中框点下去就动，不等换色 */
   const press = () => control.parentElement.querySelectorAll("[data-theme-opt]").forEach((b) => b.setAttribute("aria-pressed", String(b === control)));
@@ -101,9 +103,9 @@ function turnTheme(control, change) {
       setTimeout(unmark, TURN.run + 800);
       return;
     }
-    /* 开不了新的一趟（上一趟还在播）：不排队，直接换色 */
+    /* 开不了新的一趟（上一趟还在播）：马上换色，颜色淡入淡出，和还在跑的波纹同时进行 */
     unmark();
-    apply();
+    apply(true);
   };
   run();
 }
