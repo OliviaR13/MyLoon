@@ -201,8 +201,9 @@ function Buttons() {
   }, [])
   // 原版玻璃层默认是对整页截图后折射，放进弹窗会截到弹窗下面的主页（透出「最新」「分类」之类的字）。
   // 所以弹窗里的按钮要给 GlassLayer 指定 backdrop="dialog"：折射的对象就是弹窗自己的内容。
-  // 目前开放的弹窗：插件详情页底栏（#detail .detail-actions）和设置页（#settings，含主题卡片）；注销等其他弹窗仍用原有的玻璃样式。
-  const inDialogGlass = (el: Element) => !!el.closest('#detail .detail-actions, #settings')
+  // 目前开放的弹窗：插件详情页底栏（#detail .detail-actions）和设置页（#settings）里的按钮；
+  // 设置页的主题预览卡片（.tile）不挂：卡片里是一张小预览图，被折射后边缘会出现拖影，仍用原有的玻璃样式。注销等其他弹窗也一样不挂。
+  const inDialogGlass = (el: Element) => !el.matches('.tile') && !!el.closest('#detail .detail-actions, #settings')
   return <>{[...document.querySelectorAll<HTMLElement>(HOSTS)].filter((el) => !el.closest('dialog') || inDialogGlass(el)).map((el) => {
     // 原逻辑改写按钮文字时会带走画布：换一个 key 重新挂载
     let key = keys.get(el)
