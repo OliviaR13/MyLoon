@@ -199,8 +199,10 @@ function Buttons() {
     bump()
     return () => o.disconnect()
   }, [])
-  // 弹窗里不挂：原版玻璃层是对整页截图后折射，截到的是弹窗下面的主页（会透出「最新」「分类」之类的字），弹窗内的按钮和主题卡片用原有的玻璃样式
-  return <>{[...document.querySelectorAll<HTMLElement>(HOSTS)].filter((el) => !el.closest('dialog')).map((el) => {
+  // 设置、注销等弹窗里不挂：原版玻璃层默认是对整页截图后折射，截到的是弹窗下面的主页（会透出「最新」「分类」之类的字），那些弹窗里的按钮和主题卡片用原有的玻璃样式。
+  // 插件详情页底栏（#detail .detail-actions）例外：给 GlassLayer 指定 backdrop="dialog"，折射的对象就是详情页弹窗自己，而不是下面的主页。
+  const inDetail = (el: Element) => !!el.closest('#detail .detail-actions')
+  return <>{[...document.querySelectorAll<HTMLElement>(HOSTS)].filter((el) => !el.closest('dialog') || inDetail(el)).map((el) => {
     // 原逻辑改写按钮文字时会带走画布：换一个 key 重新挂载
     let key = keys.get(el)
     const canvas = el.querySelector(':scope > canvas')
@@ -211,7 +213,7 @@ function Buttons() {
       el.removeChild = <T extends Node>(c: T) => (c.parentNode === el ? (remove(c) as T) : c)
     }
     const filled = el.matches('.btn-primary, .btn-danger, .search-go')
-    return createPortal(<GlassLayer material={filled ? 'tinted' : 'clear'} pull={false} />, el, String(key))
+    return createPortal(<GlassLayer material={filled ? 'tinted' : 'clear'} pull={false} backdrop={inDetail(el) ? 'dialog' : undefined} />, el, String(key))
   })}</>
 }
 
