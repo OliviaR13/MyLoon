@@ -1,6 +1,8 @@
 /* 液态玻璃外观与手感（参考 bilalgursen/liquid-glass，MIT）：
    样式在 styles/glass.css 和 glass-controls.css；这里负责挂样式表和按压高光。
    开关、页签、复选框、滑动确认和按钮玻璃层用的是原版组件，源码在仓库 ui/，产物在 js/ui/。
+   详情页底栏的按钮也是原版玻璃层（ui/main.tsx 里给 GlassLayer 指定 backdrop="dialog"，折射的是详情页弹窗本身）；
+   设置、注销等其他弹窗里的按钮仍用原有的玻璃样式。
    整页波纹（js/turn.js）只用在切换深浅：安装会立刻唤起 Loon，系统的「在 Loon 中打开？」弹窗一出来，
    页面就被压暗，波纹叠在下面糊成一片，所以安装只留按钮自己的状态。
    网页无法知道 Loon 是否装好，所以按钮文字仍是「唤起中…」。
