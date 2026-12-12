@@ -215,7 +215,9 @@ function Buttons() {
       el.removeChild = <T extends Node>(c: T) => (c.parentNode === el ? (remove(c) as T) : c)
     }
     const filled = el.matches('.btn-primary, .btn-danger, .search-go')
-    return createPortal(<GlassLayer material={filled ? 'tinted' : 'clear'} pull={false} backdrop={el.closest('dialog') ? 'dialog' : undefined} />, el, String(key))
+    // 弹窗里底下的正文会滚过来：用带磨砂的材质，不让文字原样透出来
+    const inDlg = !!el.closest('dialog')
+    return createPortal(<GlassLayer material={filled || inDlg ? 'tinted' : 'clear'} blur={inDlg ? 10 : 0} pull={false} backdrop={inDlg ? 'dialog' : undefined} />, el, String(key))
   })}</>
 }
 
