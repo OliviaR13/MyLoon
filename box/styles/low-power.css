@@ -1,0 +1,25 @@
+/* 低性能模式（设置 → 辅助功能 → 低性能模式）。js/low-power.js 在 <html> 上加 data-low-power 后才会加载本文件。
+   同时：不加载原版 liquid-glass 组件和 WebGL 波纹（js/glass.js），并按「减少动画」处理。
+   这里去掉所有磨砂（backdrop-filter 是旧手机上最吃 GPU 的东西），底色改成不透明，滚过的内容不会透出来。 */
+html[data-low-power]{
+  --ap-filter:none;
+  --ap-bg:var(--card);
+}
+html[data-low-power] *,
+html[data-low-power] *::before,
+html[data-low-power] *::after,
+html[data-low-power] ::backdrop{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+/* 吸顶栏的逐级模糊渐隐：全是 backdrop-filter，没了模糊就整块藏起来 */
+html[data-low-power] .dock-blur{display:none}
+html[data-low-power] .toast,
+html[data-low-power] .conflict-card{background:var(--card)}
+/* 阴影也减一档（大半径阴影每帧都要重新模糊） */
+html[data-low-power] .card,
+html[data-low-power] .btn,
+html[data-low-power] .sheet,
+html[data-low-power] .sort-menu{box-shadow:0 1px 3px rgb(var(--shadow) / .12)!important}
+/* 对话框遮罩：用纯色半透明代替模糊 */
+html[data-low-power] dialog::backdrop{background:rgb(0 0 0 / .42)}
