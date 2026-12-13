@@ -13,6 +13,7 @@
    - js/seek-feel.js    搜索框的手感：靠近偏移、按下先让一下、打字时放大镜加粗（Bencho Search，不含展开收起）
    - js/watcher.js      会看着你的小方块：空状态和「关于」卡片（Bencho Eye tracker）
    - js/verify-cells.js 人机验证等待时的四个格子，通过后融合成胶囊（Bencho One-time code）
+   - js/low-power.js    低性能模式：在其他模块之前给 <html> 打标记并补样式（styles/low-power.css），设置里的开关见 settings.js
    - js/glass.js        液态玻璃外观、按压高光与安装波纹（styles/glass.css）
    - js/filter-pop.js   分类筛选弹出层（styles/filter-pop.css）
    - js/updates.js      收藏的插件有新版本时，卡片名称行的「有更新」徽章（原版 GlassBadge，在 ui/main.tsx 里挂载）
@@ -24,6 +25,7 @@
    - js/device-login.js 手机确认登录（扫码 / 打开页面自动跳转确认页），二维码生成在 js/qr.js
    - js/pull.js         触屏下拉刷新 × 灵动岛动效 */
 
+import "./js/low-power.js"; // 必须第一个：先打上低性能模式的标记，后面的模块要读
 import { els } from "./js/dom.js";
 import { initRender } from "./js/render.js";
 import { initSearchAndSort } from "./js/search-sort.js";

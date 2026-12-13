@@ -1,5 +1,5 @@
 /* 设置面板（<dialog id="settings">）：
-   主题切换、单/双列全屏布局、插件卡片显示项、减少动画、行内撤销恢复默认与复制收藏链接。 */
+   主题切换、单/双列全屏布局、插件卡片显示项、减少动画、低性能模式、行内撤销恢复默认与复制收藏链接。 */
 
 import { turnPage } from "./turn.js";
 import { SETTINGS_KEY, DEFAULTS, BOOL_KEYS, COLS_KEY, SPLASH_KEY, SORT_KEY, rawUrl } from "./config.js";
@@ -23,10 +23,28 @@ export function initSettings() {
     const out = { ...DEFAULTS };
     if (["system", "light", "dark"].includes(s.theme)) out.theme = s.theme;
     for (const k of BOOL_KEYS) if (typeof s[k] === "boolean") out[k] = s[k];
+    out.lowPower = s.lowPower === true; // 只存本机，不在 DEFAULTS 里（不同步账号、不被「恢复默认」清掉）
     return out;
   }
 
   let settings = loadSettings();
+
+  /* 低性能模式：在「减少动画」下面补一行（照着它的结构克隆，样式和开关行为都和别的开关一致）。
+     只存本机，不同步账号；开关变化后刷新页面，才能卸载 / 装上 WebGL 玻璃层（见 low-power.js、glass.js、styles/low-power.css） */
+  const lowAtLoad = root.hasAttribute("data-low-power");
+  const rmRow = sheet.querySelector('[data-switch="reduceMotion"]')?.closest(".row");
+  if (rmRow && !sheet.querySelector('[data-switch="lowPower"]')) {
+    const row = rmRow.cloneNode(true);
+    row.querySelector(".row-text > span:first-child").textContent = "低性能模式";
+    const sub = row.querySelector(".sub");
+    sub.removeAttribute("id");
+    sub.textContent = "旧手机卡顿时开：关闭玻璃折射、模糊、阴影和所有动效。切换后会自动刷新页面";
+    const sw = row.querySelector("[data-switch]");
+    sw.dataset.switch = "lowPower";
+    sw.setAttribute("aria-label", "低性能模式");
+    rmRow.after(row);
+  }
+  let reloading = false;
 
   // 全屏布局（单列 / 双列）与启动页开关：仅保存在本设备 localStorage，不同步到云端
   const UA = navigator.userAgent;
@@ -49,7 +67,12 @@ export function initSettings() {
     root.toggleAttribute("data-hide-ver", !settings.showVer);
     root.toggleAttribute("data-hide-cat", !settings.showCat);
     root.toggleAttribute("data-compact", settings.compact);
-    root.toggleAttribute("data-reduce-motion", settings.reduceMotion || forced);
+    root.toggleAttribute("data-reduce-motion", settings.reduceMotion || forced || settings.lowPower);
+    if (!!settings.lowPower !== lowAtLoad && !reloading) {
+      reloading = true;
+      toast(settings.lowPower ? "正在开启低性能模式…" : "正在关闭低性能模式…");
+      setTimeout(() => location.reload(), 500);
+    }
 
 
     $id("fullColsRow").hidden = !IS_PC;
@@ -65,7 +88,7 @@ export function initSettings() {
 
     setSwitch($id("splashSwitch"), splashOn);
     sheet.querySelectorAll("[data-switch]").forEach((b) => {
-      const lock = forced && b.dataset.switch === "reduceMotion";
+      const lock = (forced && b.dataset.switch === "reduceMotion") || (settings.lowPower && b.dataset.switch === "reduceMotion");
       setSwitch(b, settings[b.dataset.switch] || lock);
       b.disabled = lock;
     });
@@ -230,7 +253,7 @@ export function initSettings() {
     const prevSortRaw = lsGet(SORT_KEY);
 
     lsRemove(SORT_KEY);
-    settings = { ...DEFAULTS };
+    settings = { ...DEFAULTS, lowPower: settings.lowPower };
     save();
     apply();
     state.sort = readSort();
