@@ -1,0 +1,15 @@
+#!name = 屏蔽 iOS 更新
+#!desc = 拦截 Apple 系统更新检查域名（mesu / gdmf / gg），让 iPhone 检测不到新版本、不再提示更新。仅在 Loon 开启时生效，停用本插件即恢复。使用前请先到「设置 > 通用 > iPhone 储存空间」删除已下载的 iOS 更新包，并关闭「自动更新」，否则已下载的更新仍会提示安装。请把本插件放在「iOS 更新加速」「Siri AI 分流」之前，它们对同一批域名设置了直连或代理，排在前面会先被匹配。这些域名同时承载字体、词典、Siri 语音及 Siri AI 模型的资源目录，屏蔽期间这些下载可能失败；需要这些资源或要升级系统时，先停用本插件。本插件无法去掉「设置」图标上的红色徽标。
+#!tag = 拦截屏蔽
+#!system = iOS
+#!author = OliviaR13
+#!version = 1.0.0
+#!date = 2026-12-16
+#!homepage = https://www.github.com/OliviaR13
+#!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png
+
+[Rule]
+# 系统更新目录与资源目录
+DOMAIN,mesu.apple.com,REJECT
+DOMAIN,gdmf.apple.com,REJECT
+DOMAIN,gg.apple.com,REJECT
