@@ -3,7 +3,7 @@
   "description": "OliviaR13 的 Loon 插件合集与一键安装盒子",
   "repository": "https://github.com/OliviaR13/MyLoon",
   "rawBase": "https://raw.githubusercontent.com/OliviaR13/MyLoon/main/",
-  "generatedAt": "2026-12-11T19:46:03.896535+00:00",
+  "generatedAt": "2026-12-15T20:54:19.229826+00:00",
   "plugins": [
     {
       "id": "Apns",
@@ -361,6 +361,26 @@
       "homepage": "https://www.github.com/OliviaR13",
       "icon": "https://www.google.com/s2/favicons?sz=128&domain=icloud.com",
       "description": "将 iCloud 照片、云盘、备份与同步相关域名设为 DIRECT 直连，不经过代理节点，避免后台同步消耗节点流量。请将本插件放在其他代理规则和 FINAL 之前；与「Siri AI 分流」同时使用时，请放在它之后。"
+    },
+    {
+      "id": "iOS_update_block",
+      "name": "屏蔽 iOS 更新",
+      "file": "plugin/iOS_update_block.plugin",
+      "version": "1.0.0",
+      "author": "OliviaR13",
+      "category": "拦截屏蔽",
+      "tags": [
+        "拦截屏蔽"
+      ],
+      "mitm": false,
+      "script": false,
+      "args": false,
+      "rule": true,
+      "proxy": false,
+      "date": "2026-12-16",
+      "homepage": "https://www.github.com/OliviaR13",
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png",
+      "description": "拦截 Apple 系统更新检查域名（mesu / gdmf / gg），让 iPhone 检测不到新版本、不再提示更新。仅在 Loon 开启时生效，停用本插件即恢复。使用前请先到「设置 > 通用 > iPhone 储存空间」删除已下载的 iOS 更新包，并关闭「自动更新」，否则已下载的更新仍会提示安装。请把本插件放在「iOS 更新加速」「Siri AI 分流」之前，它们对同一批域名设置了直连或代理，排在前面会先被匹配。这些域名同时承载字体、词典、Siri 语音及 Siri AI 模型的资源目录，屏蔽期间这些下载可能失败；需要这些资源或要升级系统时，先停用本插件。本插件无法去掉「设置」图标上的红色徽标。"
     },
     {
       "id": "iOS_update_speedup",

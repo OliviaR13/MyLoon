@@ -10,7 +10,7 @@
 
 [![License](https://img.shields.io/badge/License-All_Rights_Reserved-8a8a85?style=plastic)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/OliviaR13/MyLoon?style=plastic&logo=github)](https://github.com/OliviaR13/MyLoon/commits/main)
-[![Plugins](https://img.shields.io/badge/Plugins-24-0f7f69?style=plastic)](plugin/)
+[![Plugins](https://img.shields.io/badge/Plugins-25-0f7f69?style=plastic)](plugin/)
 [![Cloudflare Pages](https://img.shields.io/badge/Hosted_on-Cloudflare_Pages-f38020?style=plastic&logo=cloudflare&logoColor=white)](https://olivia-loon-box.pages.dev/)
 
 **[打开 Loon Box](https://olivia-loon-box.pages.dev/)**
@@ -123,6 +123,7 @@ https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/<文件名>.plugi
 | DeepL 翻译 | 功能增强 | 选节点、可配置 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/DeepL.plugin) |
 | WeatherKit 天气增强 (v4 · iOS 27.3) | 功能增强 | MITM、可配置 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/WeatherKit_v4.plugin) |
 | iOS 更新加速 | 加速 | — | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/iOS_update_speedup.plugin) |
+| 屏蔽 iOS 更新 | 拦截屏蔽 | — | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/iOS_update_block.plugin) |
 | Blued 推送修复 | 推送修复 | — | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/blued.plugin) |
 | 苹果APNs推送 | 推送修复 | 选节点 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/Apns.plugin) |
 | Outlook 登录修复 | 登录修复 | — | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/outlook.plugin) |
@@ -235,7 +236,7 @@ Loon Box 是 Cloudflare Pages 项目：静态页面在 `box/`，接口在 `funct
 
 | 路径 | 内容 |
 |---|---|
-| [`plugin/`](plugin/) | Loon 插件（24 款） |
+| [`plugin/`](plugin/) | Loon 插件（25 款） |
 | [`script/`](script/) | 插件所用脚本 |
 | [`box/`](box/) | Loon Box 前端（原生 HTML / CSS / ES Modules） |
 | [`ui/`](ui/) | 液态玻璃组件源码，构建产物写入 `box/js/ui/`（见 [ui/README.md](ui/README.md)） |
