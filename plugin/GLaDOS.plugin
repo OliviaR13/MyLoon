@@ -1,0 +1,25 @@
+#!name = GLaDOS 签到提醒
+#!desc = GLaDOS 的签到带有 Cloudflare 人机验证，无法自动签到，所以本插件只做提醒：① 你在 Safari 或 App 里登录 glados.cloud 时，自动把登录状态保存在本机（需 MITM）。② 每天到设定时间，只读查询今天有没有签到，没签就推送通知，点击通知直接打开签到页，你手动点一下完成。已签到则不打扰；登录失效时会提示重新登录。③ 在插件设置页点「立即检查」可马上查一次并推送结果。每天最多提醒 3 次，间隔 2 小时以上。「今天」按东八区日期计算，与 GLaDOS 的签到记录一致。登录信息只保存在 Loon 本机，不会上传。需要 Loon 3.5.1 (983) 及以上（使用新版 Script 语法）。
+#!tag = 签到,功能增强
+#!system = iOS
+#!loon_version = 3.5.1(983)
+#!author = @OliviaR13
+#!homepage = https://github.com/OliviaR13/MyLoon
+#!icon = https://www.google.com/s2/favicons?sz=128&domain=glados.cloud
+#!date = 2026-12-17
+#!version = 1.0.0
+
+[Argument]
+REMIND = switch,true,tag=签到提醒,desc=总开关。开启后每天到点检查今天是否已签到，没签就推送提醒；首次使用请开着 Loon，用 Safari 打开 glados.cloud 登录一次
+TIME = input,"10:00",tag=提醒时间,desc=每天几点开始检查并提醒（24 小时制，如 10:00，东八区）。到点后还没签到才会推送
+CRON = input,"*/30 * * * *",tag=检查频率,desc=Loon 按此 cron 表达式触发脚本，到了「提醒时间」才真正查询。一般不用改（默认每 30 分钟检查一次，当天签完后不再联网）
+NOTIFY = switch,true,tag=通知,desc=获取登录状态、签到提醒、登录失效时推送；点击通知可打开 GLaDOS
+DEBUG = switch,false,tag=调试日志,desc=在 Loon 日志中显示脚本的执行过程，用于排查问题（不会输出任何登录信息）
+
+[Script]
+request if ${url} ~= /^https:\/\/glados\.cloud\/api\/user\//i then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/glados/glados_remind.js", {${REMIND}, ${NOTIFY}, ${DEBUG}, ${TIME}}) with enable=${REMIND}, tag="GLaDOS-获取登录状态", timeout=10
+cron ${CRON} then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/glados/glados_remind.js", {${REMIND}, ${NOTIFY}, ${DEBUG}, ${TIME}}) with enable=${REMIND}, tag="GLaDOS签到提醒", timeout=30
+generic then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/glados/glados_remind.js", {${REMIND}, ${NOTIFY}, ${DEBUG}, ${TIME}}) with enable=${REMIND}, tag="GLaDOS-立即检查", timeout=30
+
+[MITM]
+hostname = glados.cloud
