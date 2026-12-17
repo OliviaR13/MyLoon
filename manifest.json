@@ -3,7 +3,7 @@
   "description": "OliviaR13 的 Loon 插件合集与一键安装盒子",
   "repository": "https://github.com/OliviaR13/MyLoon",
   "rawBase": "https://raw.githubusercontent.com/OliviaR13/MyLoon/main/",
-  "generatedAt": "2026-12-15T20:54:19.229826+00:00",
+  "generatedAt": "2026-12-17T03:21:56.667282+00:00",
   "plugins": [
     {
       "id": "Apns",
@@ -83,6 +83,27 @@
       "homepage": null,
       "icon": null,
       "description": "解锁 Duolingo Max 会员"
+    },
+    {
+      "id": "GLaDOS",
+      "name": "GLaDOS 签到提醒",
+      "file": "plugin/GLaDOS.plugin",
+      "version": "1.0.0",
+      "author": "@OliviaR13",
+      "category": "签到",
+      "tags": [
+        "签到",
+        "功能增强"
+      ],
+      "mitm": true,
+      "script": true,
+      "args": true,
+      "rule": false,
+      "proxy": false,
+      "date": "2026-12-17",
+      "homepage": "https://github.com/OliviaR13/MyLoon",
+      "icon": "https://www.google.com/s2/favicons?sz=128&domain=glados.cloud",
+      "description": "GLaDOS 的签到带有 Cloudflare 人机验证，无法自动签到，所以本插件只做提醒：① 你在 Safari 或 App 里登录 glados.cloud 时，自动把登录状态保存在本机（需 MITM）。② 每天到设定时间，只读查询今天有没有签到，没签就推送通知，点击通知直接打开签到页，你手动点一下完成。已签到则不打扰；登录失效时会提示重新登录。③ 在插件设置页点「立即检查」可马上查一次并推送结果。每天最多提醒 3 次，间隔 2 小时以上。「今天」按东八区日期计算，与 GLaDOS 的签到记录一致。登录信息只保存在 Loon 本机，不会上传。需要 Loon 3.5.1 (983) 及以上（使用新版 Script 语法）。"
     },
     {
       "id": "Gemini",

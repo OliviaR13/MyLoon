@@ -10,7 +10,7 @@
 
 [![License](https://img.shields.io/badge/License-All_Rights_Reserved-8a8a85?style=plastic)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/OliviaR13/MyLoon?style=plastic&logo=github)](https://github.com/OliviaR13/MyLoon/commits/main)
-[![Plugins](https://img.shields.io/badge/Plugins-25-0f7f69?style=plastic)](plugin/)
+[![Plugins](https://img.shields.io/badge/Plugins-26-0f7f69?style=plastic)](plugin/)
 [![Cloudflare Pages](https://img.shields.io/badge/Hosted_on-Cloudflare_Pages-f38020?style=plastic&logo=cloudflare&logoColor=white)](https://olivia-loon-box.pages.dev/)
 
 **[打开 Loon Box](https://olivia-loon-box.pages.dev/)**
@@ -129,6 +129,7 @@ https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/<文件名>.plugi
 | Outlook 登录修复 | 登录修复 | — | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/outlook.plugin) |
 | Apple 视频流直连 | 直连分流 | — | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/Apple_HLS_Direct.plugin) |
 | iCloud 直连 | 直连分流 | — | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/iCloud_Direct.plugin) |
+| GLaDOS 签到提醒 | 签到 | MITM、可配置 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/GLaDOS.plugin) |
 <!-- plugins:end -->
 
 ## 工作原理
@@ -236,7 +237,7 @@ Loon Box 是 Cloudflare Pages 项目：静态页面在 `box/`，接口在 `funct
 
 | 路径 | 内容 |
 |---|---|
-| [`plugin/`](plugin/) | Loon 插件（25 款） |
+| [`plugin/`](plugin/) | Loon 插件（26 款） |
 | [`script/`](script/) | 插件所用脚本 |
 | [`box/`](box/) | Loon Box 前端（原生 HTML / CSS / ES Modules） |
 | [`ui/`](ui/) | 液态玻璃组件源码，构建产物写入 `box/js/ui/`（见 [ui/README.md](ui/README.md)） |
