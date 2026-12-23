@@ -21,7 +21,7 @@ export async function onRequestPost({ request, env }) {
     const existing = await listCredentials(env.PASSKEYS, user.id);
     if (existing.length >= MAX_PASSKEYS) return json({ error: "too_many", message: "最多添加 8 把通行密钥" }, 409);
     await saveChallenge(env, challenge, "reg", { userId: String(user.id) });
-    const name = user.provider === "google" ? (user.name || user.login || "Google 用户") : (user.login || "GitHub 用户");
+    const name = user.login || "GitHub 用户";
     return json({
       challenge,
       rp: { name: "Loon Box", id: rp.rpId },

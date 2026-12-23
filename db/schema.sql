@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   created_at INTEGER NOT NULL
 );
 
--- kind：github / google。subject：GitHub 数字 ID，或 Google 的 sub。一个账号每种方式只保留一条。
+-- kind：github。subject：GitHub 数字 ID。一个账号每种方式只保留一条。
 CREATE TABLE IF NOT EXISTS identities (
   kind       TEXT    NOT NULL,
   subject    TEXT    NOT NULL,

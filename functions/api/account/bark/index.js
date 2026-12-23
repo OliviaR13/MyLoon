@@ -2,7 +2,7 @@
 // POST /api/account/bark：{ action: "reveal" | "save" | "delete", key? }
 //   三个动作都要先验证本人：
 //   - 账号有通行密钥：请求里带一次新的通行密钥断言（挑战用途 "bark"），或带着 5 分钟内的解锁 Cookie；
-//   - 没有通行密钥：会话必须在 10 分钟内用 GitHub / Google 重新登录过（ra）。
+//   - 没有通行密钥：会话必须在 10 分钟内用 GitHub 重新登录过（ra）。
 import { getSessionOr503, json, sameOrigin } from "../../../_lib/auth.js";
 import { sessionAccountId } from "../../../_lib/accounts.js";
 import { reauthFresh } from "../../../_lib/account-deletion.js";

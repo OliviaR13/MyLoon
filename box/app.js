@@ -19,7 +19,7 @@
    - js/updates.js      收藏的插件有新版本时，卡片名称行的「有更新」徽章（原版 GlassBadge，在 ui/main.tsx 里挂载）
    - js/manifest.js     Cloudflare Turnstile 人机验证与清单加载
    - js/settings.js     设置面板：主题、卡片显示项、全屏与双列布局、恢复默认设置
-   - js/account.js      GitHub / Google 账号登录与收藏/偏好云端同步
+   - js/account.js      GitHub 账号登录与收藏/偏好云端同步
    - js/bark.js         设置里的 Bark 密钥（默认密码样式，查看 / 修改前验证本人），必须排在 account.js 前面初始化
    - js/devices.js      设置里的已登录设备：列表、单台退出、退出其他所有设备
    - js/device-login.js 手机确认登录（扫码 / 打开页面自动跳转确认页），二维码生成在 js/qr.js

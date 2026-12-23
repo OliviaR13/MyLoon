@@ -266,7 +266,7 @@ test("ES256 注册后可以用通行密钥登录，挑战不能再用", async ()
 test("错误的签名、来源、UP 和 rpIdHash 都会拒绝", async () => {
   const kv = memoryKv();
   const env = envWith(kv);
-  const cookie = await sessionCookie({ id: 7, login: "bee", provider: "google", name: "蜜蜂", email: "bee@gmail.com", picture: "https://lh3.googleusercontent.com/a/bee" });
+  const cookie = await sessionCookie({ id: 7, login: "bee" });
   const optRes = await registerOptions({
     request: post(ORIGIN + "/api/auth/passkey/register/options", {}, cookie),
     env,
@@ -333,9 +333,9 @@ test("错误的签名、来源、UP 和 rpIdHash 都会拒绝", async () => {
     env,
   });
   const user = (await me.json()).user;
-  assert.equal(user.provider, "google");
-  assert.equal(user.email, "bee@gmail.com");
-  assert.equal(user.name, "蜜蜂");
+  assert.equal(user.provider, "github");
+  assert.equal(user.login, "bee");
+  assert.equal(user.name, "bee");
 
   const cloned = await loginWith({ signCount: 4 });
   assert.equal((await cloned.json()).error, "counter");

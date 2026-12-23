@@ -1,6 +1,6 @@
 // POST /api/account/deletion：当前登录用户申请 14 天冷静期注销。
 // 有通行密钥时，这次请求必须带上刚完成的通行密钥断言。
-// 没有通行密钥时，会话必须在 10 分钟内通过 GitHub 或 Google 重新登录（ra）。
+// 没有通行密钥时，会话必须在 10 分钟内通过 GitHub 重新登录（ra）。
 import { clearCookie, getSessionOr503, json, sameOrigin } from "../../../_lib/auth.js";
 import { sessionAccountId } from "../../../_lib/accounts.js";
 import { reauthFresh, requestDeletion } from "../../../_lib/account-deletion.js";

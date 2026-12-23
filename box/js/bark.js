@@ -1,6 +1,6 @@
 /* Bark 密钥（设置 → 账号管理）：把电脑上的登录请求推送到手机，见 functions/api/account/bark。
    - 输入框默认是密码样式，已设置时只显示一串圆点，真正的密钥不在页面里。
-   - 想查看或修改，先验证本人：有通行密钥就验通行密钥，没有就用 GitHub / Google 重新验证（10 分钟内有效）。
+   - 想查看或修改，先验证本人：有通行密钥就验通行密钥，没有就用 GitHub 重新验证（10 分钟内有效）。
    - 重新验证会整页跳走再回来，回来时 account.js 会以为是「注销账号」的重新验证；
      所以跳走前先在 sessionStorage 里记下用途，回来时本模块先把 ?reauth=1 摘掉（要排在 initAccount 前面运行）。
    页面结构和样式由本模块自己插入，index.html 不用改。 */
@@ -30,7 +30,6 @@ const MARKUP = `
 <p>为确认是你本人，请先重新验证身份，验证后会回到这里。</p>
 <div class="bark-reauth-btns">
 <a class="btn btn-ghost" id="barkReauthGithub" href="/api/auth/login?intent=reauth">用 GitHub 重新验证</a>
-<a class="btn btn-ghost" id="barkReauthGoogle" href="/api/auth/google?intent=reauth">用 Google 重新验证</a>
 </div>
 </div>
 <div class="bark-actions">
@@ -154,23 +153,11 @@ export function initBark() {
     paint();
   }
 
-  async function askReauth() {
+  function askReauth() {
     say("为了安全，需要先重新验证身份。", true);
     reauth.hidden = false;
-    try {
-      const { res, data } = await call("GET", "/api/account");
-      if (res.ok) {
-        const kinds = (data.identities || []).map((i) => i.kind);
-        const gh = kinds.includes("github");
-        const google = kinds.includes("google");
-        $id("barkReauthGithub").hidden = !gh && google;
-        $id("barkReauthGoogle").hidden = !google && gh;
-      }
-    } catch { /* 两个都显示 */ }
   }
-  for (const id of ["barkReauthGithub", "barkReauthGoogle"]) {
-    $id(id).addEventListener("click", () => store.set("bark"));
-  }
+  $id("barkReauthGithub").addEventListener("click", () => store.set("bark"));
 
   // 拿到「本人验证」的凭据：通行密钥断言，或已经验证过（解锁 / 刚重新登录）时的空对象。null 表示要先去重新验证
   async function proof() {

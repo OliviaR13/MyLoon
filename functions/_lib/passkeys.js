@@ -87,13 +87,12 @@ function cleanText(v, max) {
 }
 
 export function profileFromSession(user) {
-  const provider = user.provider === "google" ? "google" : "github";
   const id = String(user.id ?? "");
   if (!id || id.length > 128) return null;
   return {
     userId: id,
-    provider,
-    login: cleanText(user.login, 80) || (provider === "google" ? "Google 用户" : "GitHub 用户"),
+    provider: "github",
+    login: cleanText(user.login, 80) || "GitHub 用户",
     name: cleanText(user.name, 80),
     email: cleanText(user.email, 120),
     picture: cleanText(user.picture, 300),
@@ -102,17 +101,6 @@ export function profileFromSession(user) {
 
 export function sessionFromProfile(profile) {
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL;
-  if (profile.provider === "google") {
-    return {
-      id: profile.userId,
-      login: profile.login,
-      name: profile.name || profile.login,
-      email: profile.email,
-      picture: profile.picture,
-      provider: "google",
-      exp,
-    };
-  }
   const id = /^\d+$/.test(profile.userId) ? Number(profile.userId) : profile.userId;
   return { id, login: profile.login, exp };
 }

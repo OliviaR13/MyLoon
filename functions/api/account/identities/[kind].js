@@ -1,4 +1,4 @@
-// DELETE /api/account/identities/:kind：解绑 GitHub 或 Google。至少留一种登录方式。
+// DELETE /api/account/identities/:kind：解绑 GitHub。至少留一种登录方式。
 import { getSessionOr503, json, rotateSession, sameOrigin } from "../../../_lib/auth.js";
 import { openAccountStore, passkeyCount, sessionAccountId } from "../../../_lib/accounts.js";
 
@@ -15,7 +15,7 @@ export async function onRequestDelete({ request, env, params }) {
   const user = got.user;
   if (!user) return json({ error: "unauthorized" }, 401);
   const kind = String(params?.kind || "");
-  if (kind !== "github" && kind !== "google") return json({ error: "not_linked", message: MESSAGES.not_linked }, 404);
+  if (kind !== "github") return json({ error: "not_linked", message: MESSAGES.not_linked }, 404);
   const store = openAccountStore(env);
   if (!store) return json({ error: "accounts_not_configured", message: MESSAGES.accounts_not_configured }, 503);
   try {

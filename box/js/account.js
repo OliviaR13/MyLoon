@@ -1,6 +1,6 @@
-/* GitHub / Google / 通行密钥与云端同步（/api/me、/api/logout、/api/auth/google、/api/auth/passkey）：
+/* GitHub / 通行密钥与云端同步（/api/me、/api/logout、/api/auth/passkey）：
    支持收藏逐项时间戳（Tombstone CRDT）合并，以及外观、插件卡片、设置页偏好三组独立时间戳同步。
-   没配 Google 客户端或 PASSKEYS 时，对应按钮保持停用，浏览和安装不受影响。 */
+   没配 PASSKEYS 时，通行密钥按钮保持停用，浏览和安装不受影响。 */
 
 import { assertPasskey, loginPasskey, passkeySupported, registerPasskey } from "./passkey.js";
 
@@ -42,7 +42,6 @@ export function initAccount() {
   let pushWarned = false;
   let syncing = false;
   let passkeyEnabled = false;
-  let googleEnabled = false;
   let accountsConfigured = false;
   let linked = [];
   let passkeyCreds = [];
@@ -88,10 +87,8 @@ export function initAccount() {
 
   function paintAvatar(img, letter, user) {
     if (!img || !letter) return;
-    const label = (user.provider === "google" ? user.name || user.login : user.login) || "?";
-    const src = user.provider === "google"
-      ? (user.picture || "")
-      : (user.login ? "https://github.com/" + encodeURIComponent(user.login) + ".png?size=64" : "");
+    const label = user.login || "?";
+    const src = user.login ? "https://github.com/" + encodeURIComponent(user.login) + ".png?size=64" : "";
     const showLetter = () => {
       img.hidden = true;
       img.removeAttribute("src");
@@ -110,7 +107,6 @@ export function initAccount() {
   function renderAccount() {
     const m = ownMaster();
     $id("loginRow").hidden = !!user;
-    $id("googleRow").hidden = !!user;
     const passkeyRow = $id("passkeyRow");
     if (passkeyRow) passkeyRow.hidden = !!user;
     const manage = $id("accountManage");
@@ -140,16 +136,15 @@ export function initAccount() {
       ? "收藏会始终同步。外观、插件卡片和设置页偏好可以分别关闭，关闭后只保存在这台设备。多台设备改了同一项时，以最后一次修改为准。"
       : "云端同步已关闭：收藏和设置只保存在这台设备，不会上传，也不会读取云端的内容。";
     if (user) {
-      const google = user.provider === "google";
-      $id("acctName").textContent = google ? (user.name || user.login) : user.login;
+      $id("acctName").textContent = user.login;
       const meta = $id("acctMeta");
       if (meta) {
         meta.hidden = false;
-        meta.textContent = google ? (user.email ? "Google · " + user.email : "Google") : "GitHub";
+        meta.textContent = "GitHub";
       }
       paintAvatar($id("acctAvatar"), $id("acctLetter"), user);
       paintAvatar($id("headAvatar"), $id("headLetter"), user);
-      if (head) head.setAttribute("aria-label", "已登录：" + (google ? (user.name || user.email || "Google") : user.login) + "，打开账号设置");
+      if (head) head.setAttribute("aria-label", "已登录：" + user.login + "，打开账号设置");
     }
     refreshSync();
   }
@@ -391,12 +386,6 @@ export function initAccount() {
   });
   document.addEventListener("click", (e) => { if (asking() && !logoutBox.contains(e.target)) askLogout(false); });
 
-  $id("googleBtn")?.addEventListener("click", () => {
-    const btn = $id("googleBtn");
-    if (!btn || btn.disabled) return;
-    location.assign("/api/auth/google");
-  });
-
   const passkeyToast = (err) => {
     if (!err || err.name === "NotAllowedError" || err.name === "AbortError") return;
     if (err.code === "passkeys_not_configured") return toast("通行密钥暂未开放，不影响浏览和安装");
@@ -496,7 +485,6 @@ export function initAccount() {
       if (sub) sub.textContent = "暂时无法连接登录服务，不影响浏览和安装";
     }
     paintLinkRow("github", $id("linkGithubSub"), $id("linkGithubBtn"));
-    paintLinkRow("google", $id("linkGoogleSub"), $id("linkGoogleBtn"));
     renderAccount();
   }
 
@@ -535,26 +523,6 @@ export function initAccount() {
     }
   });
   $id("headAcct")?.addEventListener("click", () => $id("settingsBtn")?.click());
-
-  async function loadGoogle() {
-    const btn = $id("googleBtn");
-    const sub = $id("googleSub");
-    if (!btn || !sub) return;
-    try {
-      const res = await api("GET", "/api/auth/google");
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      const on = data.enabled === true;
-      googleEnabled = on;
-      btn.disabled = !on;
-      sub.textContent = on ? "用 Google 账号登录" : "暂未开放，不影响浏览和安装";
-    } catch {
-      googleEnabled = false;
-      btn.disabled = true;
-      sub.textContent = "暂时无法连接登录服务，不影响浏览和安装";
-    }
-    paintLinkRow("google", $id("linkGoogleSub"), $id("linkGoogleBtn"));
-  }
 
   logoutBtn?.addEventListener("click", async () => {
     if (!asking()) { askLogout(true); return; }
@@ -595,7 +563,7 @@ export function initAccount() {
     refreshPasskeys();
   }
 
-  /* 注销账号：弹窗里先勾选确认 → 验证身份（通行密钥，或 10 分钟内用 GitHub / Google 重新登录）→ 提交 → 成功页 → 退出登录。
+  /* 注销账号：弹窗里先勾选确认 → 验证身份（通行密钥，或 10 分钟内用 GitHub 重新登录）→ 提交 → 成功页 → 退出登录。
      提交中不能用 Esc / 点遮罩 / 取消关掉弹窗；需要重新验证时按钮保持禁用，验证完回到页面会自动重新打开弹窗。 */
   const delDialog = $id("deleteDialog");
   const delAck = $id("deleteAck");
@@ -625,10 +593,6 @@ export function initAccount() {
     needReauth = true;
     showDelError("为了安全，注销前需要先重新验证身份。");
     if (delReauth) delReauth.hidden = false;
-    const gh = linked.some((row) => row.kind === "github");
-    const google = linked.some((row) => row.kind === "google");
-    if ($id("deleteReauthGithub")) $id("deleteReauthGithub").hidden = !gh && google;
-    if ($id("deleteReauthGoogle")) $id("deleteReauthGoogle").hidden = !google && gh;
     syncDelBtn();
   }
   function openDelete({ reauthed = false } = {}) {
@@ -730,17 +694,12 @@ export function initAccount() {
     if (err || logged || q.get("reauth") === "1") {
       const pending = q.get("pending");
       if (err === "link_conflict" && pending) {
-        openConflict(q.get("provider") === "google" ? "google" : "github", pending);
+        openConflict(pending);
       } else if (err) {
         const msg = {
           denied: "该 GitHub 账号没有登录权限",
           state: "GitHub 登录已过期，请重试",
           config: "GitHub 登录暂未开放，浏览和安装不受影响",
-          google_config: "Google 登录暂未开放，浏览和安装不受影响",
-          google_state: "Google 登录已过期，请重试",
-          google_denied: "已取消 Google 登录",
-          google_exchange: "无法完成 Google 登录，请重试",
-          google_verify: "Google 账号校验未通过，请重试",
           link_state: "绑定已过期，请重新操作",
           accounts_config: "暂时不能管理登录方式",
           conflict_d1_required: "需要绑定数据库才能合并账号",
@@ -749,18 +708,12 @@ export function initAccount() {
           reauth_state: "重新验证已过期，请重试",
           reauth_mismatch: "重新验证的不是当前账号",
           storage: "暂时无法保存登录方式，请重试",
-          link_conflict: q.get("provider") === "google" ? "该 Google 账号已绑定其他账号" : "该 GitHub 账号已绑定其他账号",
-          already_linked: q.get("provider") === "google"
-            ? "当前账号已绑定另一个 Google 账号，请先解绑再绑定新的"
-            : "当前账号已绑定另一个 GitHub 账号，请先解绑再绑定新的",
-        }[err] || (String(err).startsWith("google") ? "Google 登录失败，请重试" : "GitHub 登录失败，请重试");
+          link_conflict: "该 GitHub 账号已绑定其他账号",
+          already_linked: "当前账号已绑定另一个 GitHub 账号，请先解绑再绑定新的",
+        }[err] || "GitHub 登录失败，请重试";
         toast(msg);
       } else if (logged === "github") {
         toast("已使用 GitHub 账号登录");
-      } else if (logged === "google") {
-        toast("已使用 Google 账号登录");
-      } else if (logged === "linked_google") {
-        toast("已绑定 Google 账号");
       } else if (logged === "linked_github") {
         toast("已绑定 GitHub 账号");
       }
@@ -791,17 +744,16 @@ export function initAccount() {
     }
   }
 
-  function openConflict(provider, token) {
+  function openConflict(token) {
     const dialog = $id("conflictDialog");
     const text = $id("conflictText");
     const confirm = $id("conflictConfirm");
     const cancel = $id("conflictCancel");
     if (!dialog || !text || !confirm || !cancel || typeof dialog.showModal !== "function") {
-      toast(provider === "google" ? "该 Google 账号已绑定其他账号" : "该 GitHub 账号已绑定其他账号");
+      toast("该 GitHub 账号已绑定其他账号");
       return;
     }
-    const name = provider === "google" ? "Google" : "GitHub";
-    text.textContent = "这个 " + name + " 账号已经属于另一个账号。继续的话，另一个账号会被注销，它的收藏、设置和通行密钥会被永久删除，这个 " + name + " 登录则转到当前账号。此操作无法撤销。";
+    text.textContent = "这个 GitHub 账号已经属于另一个账号。继续的话，另一个账号会被注销，它的收藏、设置和通行密钥会被永久删除，这个 GitHub 登录则转到当前账号。此操作无法撤销。";
     const close = () => { if (dialog.open) dialog.close(); };
     cancel.onclick = close;
     dialog.oncancel = (e) => { e.preventDefault(); close(); };
@@ -843,12 +795,12 @@ export function initAccount() {
       return;
     }
     if (row) {
-      const who = kind === "github" ? (row.login || "已绑定") : (row.email || row.name || "已绑定");
+      const who = row.login || "已绑定";
       sub.textContent = last ? who + " · " + ONLY_METHOD : who;
     } else {
-      sub.textContent = kind === "google" && !googleEnabled ? "暂未开放，不影响浏览和安装" : "未绑定";
+      sub.textContent = "未绑定";
     }
-    btn.disabled = !accountsConfigured || (unlink ? last : kind === "google" && !googleEnabled);
+    btn.disabled = !accountsConfigured || (unlink && last);
     if (unlink && last) btn.title = "至少保留一种登录方式";
   }
 
@@ -879,18 +831,17 @@ export function initAccount() {
       if (foot) foot.textContent = "暂时无法读取已绑定的登录方式，不影响浏览和安装。";
     }
     paintLinkRow("github", $id("linkGithubSub"), $id("linkGithubBtn"));
-    paintLinkRow("google", $id("linkGoogleSub"), $id("linkGoogleBtn"));
     await refreshPasskeys();
   }
 
   async function unlink(kind) {
-    const btn = $id(kind === "github" ? "linkGithubBtn" : "linkGoogleBtn");
+    const btn = $id("linkGithubBtn");
     if (btn) btn.disabled = true;
     try {
       const res = await fetch("/api/account/identities/" + kind, { method: "DELETE", credentials: "same-origin", headers: { accept: "application/json" } });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.message || "解绑失败，请重试");
-      toast(kind === "google" ? "已解绑 Google" : "已解绑 GitHub");
+      toast("已解绑 GitHub");
       await refreshAccounts();
     } catch (err) {
       toast(err.message || "解绑失败，请重试");
@@ -904,14 +855,7 @@ export function initAccount() {
     if (btn.dataset.mode === "unlink") { unlink("github"); return; }
     location.assign("/api/auth/login?intent=link");
   });
-  $id("linkGoogleBtn")?.addEventListener("click", () => {
-    const btn = $id("linkGoogleBtn");
-    if (!btn || btn.disabled) return;
-    if (btn.dataset.mode === "unlink") { unlink("google"); return; }
-    location.assign("/api/auth/google?intent=link");
-  });
 
   refreshSeen();
-  loadGoogle();
   initSession().finally(() => refreshAccounts());
 }

@@ -4,8 +4,6 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { onRequestGet as onGithubLogin } from "../functions/api/auth/login.js";
 import { onRequestGet as onGithubCallback } from "../functions/api/auth/callback.js";
-import { onRequestGet as onGoogleLogin } from "../functions/api/auth/google/index.js";
-import { onRequestGet as onGoogleCallback } from "../functions/api/auth/google/callback.js";
 import { onRequestGet as onAccount } from "../functions/api/account/index.js";
 import { onRequestDelete as onUnlink } from "../functions/api/account/identities/[kind].js";
 import { onRequestDelete as onDeletePasskey } from "../functions/api/auth/passkey/[id].js";
@@ -15,50 +13,11 @@ import { seal, unseal } from "../functions/_lib/auth.js";
 import { conflictMarker, sealLinkIntent, stageConflictToken } from "../functions/_lib/accounts.js";
 import { listCredentials, putCredential } from "../functions/_lib/passkeys.js";
 import { b64urlEncode } from "../functions/_lib/webauthn.js";
-import { resetGoogleCerts } from "../functions/_lib/google-auth.js";
 import { resetSyncCache } from "../functions/_lib/sync-store.js";
 
 const SECRET = "test-session-secret";
 const ORIGIN = "https://olivia-loon-box.pages.dev";
 const GITHUB = { GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret", SESSION_SECRET: SECRET };
-const GOOGLE = { GOOGLE_CLIENT_ID: "123-abc.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "google-client-secret", SESSION_SECRET: SECRET };
-
-const { privateKey, publicKey } = await crypto.subtle.generateKey(
-  { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
-  true,
-  ["sign", "verify"],
-);
-const jwk = await crypto.subtle.exportKey("jwk", publicKey);
-jwk.kid = "acct-k1";
-
-function b64url(bytes) {
-  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  let s = "";
-  for (const b of arr) s += String.fromCharCode(b);
-  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-async function signJwt(payload) {
-  const enc = new TextEncoder();
-  const h = b64url(enc.encode(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "acct-k1" })));
-  const b = b64url(enc.encode(JSON.stringify(payload)));
-  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", privateKey, enc.encode(`${h}.${b}`));
-  return `${h}.${b}.${b64url(sig)}`;
-}
-function claims(extra = {}) {
-  const now = Math.floor(Date.now() / 1000);
-  return {
-    iss: "https://accounts.google.com",
-    aud: GOOGLE.GOOGLE_CLIENT_ID,
-    sub: "10001",
-    email: "ada@gmail.com",
-    email_verified: true,
-    name: "阿达",
-    picture: "https://lh3.googleusercontent.com/a/abc",
-    iat: now,
-    exp: now + 3600,
-    ...extra,
-  };
-}
 
 class Stmt {
   constructor(db, sql, params = []) { this.db = db; this.sql = sql; this.params = params; }
@@ -118,21 +77,13 @@ async function sessionCookie(payload) {
   const token = await seal({ exp: Math.floor(Date.now() / 1000) + 3600, ...payload }, SECRET);
   return "mlb_session=" + token;
 }
-const envWith = (extra) => ({ ...GITHUB, ...GOOGLE, ...extra });
+const envWith = (extra) => ({ ...GITHUB, ...extra });
 
 function mockGithub(id, login) {
   globalThis.fetch = async (url) => {
     const u = String(url);
     if (u.includes("access_token")) return Response.json({ access_token: "tok" });
     if (u.includes("api.github.com/user")) return Response.json({ id, login });
-    throw new Error("unexpected " + u);
-  };
-}
-function mockGoogle(extra) {
-  globalThis.fetch = async (url) => {
-    const u = String(url);
-    if (u.includes("/token")) return Response.json({ id_token: await signJwt(claims(extra)) });
-    if (u.includes("/certs")) return Response.json({ keys: [jwk] }, { headers: { "cache-control": "public, max-age=3600" } });
     throw new Error("unexpected " + u);
   };
 }
@@ -150,40 +101,32 @@ async function githubCallback(env, cookie, id = 42, login = "ada") {
   });
 }
 
-function jwtPayload(token) {
-  let part = String(token).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  part += "=".repeat((4 - (part.length % 4)) % 4);
-  const bin = atob(part);
-  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-
-async function finishGoogle(env, start, cookie) {
+async function githubLink(env, cookie, id, login) {
+  mockGithub(id, login);
+  const start = await onGithubLogin({
+    request: new Request(ORIGIN + "/api/auth/login?intent=link", { headers: { cookie } }),
+    env,
+  });
   const next = jar(start, cookie);
-  const nonce = cookieValue(start, "mlb_nonce");
-  const inner = globalThis.fetch;
-  globalThis.fetch = async (url, init) => {
-    const res = await inner(url, init);
-    if (!String(url).includes("/token")) return res;
-    const body = await res.clone().json();
-    if (!body?.id_token) return res;
-    return Response.json({ ...body, id_token: await signJwt({ ...jwtPayload(body.id_token), nonce }) });
-  };
-  try {
-    return await onGoogleCallback({
-      request: new Request(ORIGIN + "/api/auth/google/callback?code=the-code&state=" + cookieValue(start, "mlb_state"), {
-        headers: { cookie: next },
-      }),
-      env,
-    });
-  } finally {
-    globalThis.fetch = inner;
-  }
+  return onGithubCallback({
+    request: new Request(ORIGIN + "/api/auth/callback?code=c&state=" + cookieValue(start, "mlb_state"), { headers: { cookie: next } }),
+    env,
+  });
 }
 
 async function conflictJar(cookie, token, res) {
   const marker = res ? cookieValue(res, "mlb_conflict") : await conflictMarker(token);
   return marker ? `${cookie}; mlb_conflict=${marker}` : cookie;
+}
+
+function conflictPost(cookie, token, origin = ORIGIN) {
+  const headers = { cookie, "content-type": "application/json" };
+  if (origin) headers.origin = origin;
+  return new Request(ORIGIN + "/api/account/conflict", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ token }),
+  });
 }
 
 let tail = Promise.resolve();
@@ -193,7 +136,6 @@ function serial(name, fn) {
   tail = new Promise((resolve) => { release = resolve; });
   test(name, async () => {
     await prev;
-    resetGoogleCerts();
     try { await fn(); }
     finally { release(); }
   });
@@ -247,10 +189,11 @@ serial("还没重新登录的老会话，打开账号管理时补上身份，不
   assert.equal(me.user.id, 42);
 });
 
-serial("绑定 Google 后仍用原来的账号；再用 Google 登录也回到这个账号", async () => {
-  const env = envWith({ MLB_DB: fakeD1() });
+serial("解绑 GitHub 后重新绑定新 GitHub 仍用原来的账号；再用新 GitHub 登录也回到这个账号", async () => {
+  const passkeys = memoryKv();
+  const env = envWith({ MLB_DB: fakeD1(), PASSKEYS: passkeys });
   const first = await githubCallback(env, "", 42, "ada");
-  const session = "mlb_session=" + cookieValue(first, "mlb_session");
+  let session = "mlb_session=" + cookieValue(first, "mlb_session");
   await onRequestPut({
     request: new Request(ORIGIN + "/api/me", {
       method: "PUT",
@@ -259,38 +202,31 @@ serial("绑定 Google 后仍用原来的账号；再用 Google 登录也回到�
     }),
     env,
   });
-
-  mockGoogle({ sub: "20002", email: "bee@gmail.com", name: "蜜蜂" });
-  const start = await onGoogleLogin({
-    request: new Request(ORIGIN + "/api/auth/google?intent=link", {
-      headers: { cookie: session, "Sec-Fetch-Mode": "navigate" },
-    }),
+  await putCredential(passkeys, {
+    credentialId: "key1", userId: "42", provider: "github", login: "ada",
+    name: "", email: "", picture: "", coseKey: b64urlEncode(new Uint8Array([1])), alg: -7, signCount: 0, createdAt: 1,
+  }, env.MLB_DB);
+  const removed = await onUnlink({
+    request: new Request(ORIGIN + "/api/account/identities/github", { method: "DELETE", headers: { origin: ORIGIN, cookie: session } }),
     env,
+    params: { kind: "github" },
   });
-  assert.match(start.headers.get("Location"), /^https:\/\/accounts\.google\.com\//);
-  assert.equal(new URL(start.headers.get("Location")).searchParams.get("code_challenge_method"), "S256");
-  assert.ok(cookieValue(start, "mlb_link"));
-  assert.ok(cookieValue(start, "mlb_pkce"));
-  const linked = await finishGoogle(env, start, session);
-  assert.match(linked.headers.get("Location"), /login=linked_google$/);
+  assert.equal(removed.status, 200);
+  session = "mlb_session=" + cookieValue(removed, "mlb_session");
+
+  const linked = await githubLink(env, session, 99, "bee");
+  assert.match(linked.headers.get("Location"), /login=linked_github$/);
   assert.equal(cookieValue(linked, "mlb_session"), "");
 
   const account = await (await onAccount({ request: new Request(ORIGIN + "/api/account", { headers: { cookie: session } }), env })).json();
-  assert.deepEqual(account.identities.map((i) => i.kind).sort(), ["github", "google"]);
-  assert.equal(account.identities.find((i) => i.kind === "google").email, "bee@gmail.com");
+  assert.deepEqual(account.identities, [{ kind: "github", login: "bee" }]);
   const me = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: session } }), env })).json();
   assert.deepEqual(me.data.favorites, ["plugin"]);
 
-  mockGoogle({ sub: "20002", email: "bee@gmail.com", name: "蜜蜂" });
-  const login = await onGoogleLogin({
-    request: new Request(ORIGIN + "/api/auth/google", { headers: { "Sec-Fetch-Mode": "navigate" } }),
-    env,
-  });
-  const back = await finishGoogle(env, login, "");
+  const back = await githubCallback(env, "", 99, "bee");
   const again = await unseal(cookieValue(back, "mlb_session"), SECRET, "session");
   assert.equal(again.id, 42);
-  assert.equal(again.provider, "google");
-  assert.equal(again.email, "bee@gmail.com");
+  assert.equal(again.login, "bee");
   const me2 = await (await onMe({
     request: new Request(ORIGIN + "/api/me", { headers: { cookie: "mlb_session=" + cookieValue(back, "mlb_session") } }),
     env,
@@ -299,110 +235,18 @@ serial("绑定 Google 后仍用原来的账号；再用 Google 登录也回到�
   assert.equal(me2.user.id, 42);
 });
 
-serial("Google 已属于另一个账号时拒绝绑定，两边的数据都不合并", async () => {
-  const env = envWith({ MLB_DB: fakeD1() });
-  mockGoogle({ sub: "10001", email: "ada@gmail.com" });
-  const googleStart = await onGoogleLogin({
-    request: new Request(ORIGIN + "/api/auth/google", { headers: { "Sec-Fetch-Mode": "navigate" } }),
-    env,
-  });
-  const googleLogin = await finishGoogle(env, googleStart, "");
-  const googleSession = "mlb_session=" + cookieValue(googleLogin, "mlb_session");
-  await onRequestPut({
-    request: new Request(ORIGIN + "/api/me", {
-      method: "PUT",
-      headers: { origin: ORIGIN, cookie: googleSession, "content-type": "application/json" },
-      body: JSON.stringify({ favMeta: { g: [1, 1] } }),
-    }),
-    env,
-  });
-
-  const github = await githubCallback(env, "", 42, "ada");
-  const session = "mlb_session=" + cookieValue(github, "mlb_session");
-  await onRequestPut({
-    request: new Request(ORIGIN + "/api/me", {
-      method: "PUT",
-      headers: { origin: ORIGIN, cookie: session, "content-type": "application/json" },
-      body: JSON.stringify({ favMeta: { gh: [2, 1] } }),
-    }),
-    env,
-  });
-
-  mockGoogle({ sub: "10001", email: "ada@gmail.com" });
-  const start = await onGoogleLogin({
-    request: new Request(ORIGIN + "/api/auth/google?intent=link", { headers: { cookie: session, "Sec-Fetch-Mode": "navigate" } }),
-    env,
-  });
-  const linked = await finishGoogle(env, start, session);
-  const loc = new URL(linked.headers.get("Location"));
-  assert.equal(loc.searchParams.get("login_error"), "link_conflict");
-  assert.equal(loc.searchParams.get("provider"), "google");
-  assert.ok(loc.searchParams.get("pending"));
-  assert.equal(cookieValue(linked, "mlb_session"), "");
-
-  const mine = await (await onAccount({ request: new Request(ORIGIN + "/api/account", { headers: { cookie: session } }), env })).json();
-  assert.deepEqual(mine.identities, [{ kind: "github", login: "ada" }]);
-  const theirs = await (await onAccount({ request: new Request(ORIGIN + "/api/account", { headers: { cookie: googleSession } }), env })).json();
-  assert.equal(theirs.accountId, "google:10001");
-  assert.equal(theirs.identities.find((i) => i.kind === "google").email, "ada@gmail.com");
-  const me = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: session } }), env })).json();
-  assert.deepEqual(me.data.favorites, ["gh"]);
-  const meGoogle = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: googleSession } }), env })).json();
-  assert.deepEqual(meGoogle.data.favorites, ["g"]);
-});
-
-function conflictPost(cookie, token, origin = ORIGIN) {
-  const headers = { cookie, "content-type": "application/json" };
-  if (origin) headers.origin = origin;
-  return new Request(ORIGIN + "/api/account/conflict", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ token }),
-  });
-}
-
-serial("取消确认时两个账号都还在；确认后才注销另一个账号并转走这次的登录方式", async () => {
+serial("GitHub 已属于另一个账号时拒绝绑定；取消保留两边，确认后注销另一个账号并转走登录方式", async () => {
   const passkeys = memoryKv();
   const env = envWith({ MLB_DB: fakeD1(), PASSKEYS: passkeys });
-  mockGoogle({ sub: "10001", email: "ada@gmail.com" });
-  const googleStart = await onGoogleLogin({
-    request: new Request(ORIGIN + "/api/auth/google", { headers: { "Sec-Fetch-Mode": "navigate" } }),
-    env,
-  });
-  const googleLogin = await finishGoogle(env, googleStart, "");
-  const googleSession = "mlb_session=" + cookieValue(googleLogin, "mlb_session");
-  await onRequestPut({
-    request: new Request(ORIGIN + "/api/me", {
-      method: "PUT",
-      headers: { origin: ORIGIN, cookie: googleSession, "content-type": "application/json" },
-      body: JSON.stringify({ favMeta: { g: [1, 1] } }),
-    }),
-    env,
-  });
-  await putCredential(passkeys, {
-    credentialId: "other-key", userId: "google:10001", provider: "google", login: "阿达",
-    name: "阿达", email: "ada@gmail.com", picture: "", coseKey: b64urlEncode(new Uint8Array([1])), alg: -7, signCount: 0, createdAt: 1,
-  }, env.MLB_DB);
-  mockGithub(99, "side");
-  const sideStart = await onGithubLogin({
-    request: new Request(ORIGIN + "/api/auth/login?intent=link", { headers: { cookie: googleSession } }),
-    env,
-  });
-  const side = await onGithubCallback({
-    request: new Request(ORIGIN + "/api/auth/callback?code=c&state=" + cookieValue(sideStart, "mlb_state"), {
-      headers: { cookie: jar(sideStart, googleSession) },
-    }),
-    env,
-  });
-  assert.match(side.headers.get("Location"), /login=linked_github$/);
 
-  const github = await githubCallback(env, "", 42, "ada");
-  const session = "mlb_session=" + cookieValue(github, "mlb_session");
+  // 账号 A：只保留通行密钥，准备绑定 GitHub 99
+  const firstA = await githubCallback(env, "", 42, "ada");
+  let sessionA = "mlb_session=" + cookieValue(firstA, "mlb_session");
   await onRequestPut({
     request: new Request(ORIGIN + "/api/me", {
       method: "PUT",
-      headers: { origin: ORIGIN, cookie: session, "content-type": "application/json" },
-      body: JSON.stringify({ favMeta: { gh: [2, 1] } }),
+      headers: { origin: ORIGIN, cookie: sessionA, "content-type": "application/json" },
+      body: JSON.stringify({ favMeta: { keep: [2, 1] } }),
     }),
     env,
   });
@@ -410,69 +254,79 @@ serial("取消确认时两个账号都还在；确认后才注销另一个账号
     credentialId: "keep-key", userId: "42", provider: "github", login: "ada",
     name: "", email: "", picture: "", coseKey: b64urlEncode(new Uint8Array([2])), alg: -7, signCount: 0, createdAt: 2,
   }, env.MLB_DB);
+  const unlinkedA = await onUnlink({
+    request: new Request(ORIGIN + "/api/account/identities/github", { method: "DELETE", headers: { origin: ORIGIN, cookie: sessionA } }),
+    env,
+    params: { kind: "github" },
+  });
+  assert.equal(unlinkedA.status, 200);
+  sessionA = "mlb_session=" + cookieValue(unlinkedA, "mlb_session");
 
-  mockGoogle({ sub: "10001", email: "ada@gmail.com" });
-  const start = await onGoogleLogin({
-    request: new Request(ORIGIN + "/api/auth/google?intent=link", { headers: { cookie: session, "Sec-Fetch-Mode": "navigate" } }),
+  // 账号 B：拥有 GitHub 99 和一把通行密钥
+  const firstB = await githubCallback(env, "", 99, "side");
+  const sessionB = "mlb_session=" + cookieValue(firstB, "mlb_session");
+  await onRequestPut({
+    request: new Request(ORIGIN + "/api/me", {
+      method: "PUT",
+      headers: { origin: ORIGIN, cookie: sessionB, "content-type": "application/json" },
+      body: JSON.stringify({ favMeta: { other: [1, 1] } }),
+    }),
     env,
   });
-  const linked = await finishGoogle(env, start, session);
-  const pending = new URL(linked.headers.get("Location")).searchParams.get("pending");
+  await putCredential(passkeys, {
+    credentialId: "other-key", userId: "99", provider: "github", login: "side",
+    name: "", email: "", picture: "", coseKey: b64urlEncode(new Uint8Array([1])), alg: -7, signCount: 0, createdAt: 1,
+  }, env.MLB_DB);
+
+  // 账号 A 尝试绑定 GitHub 99 -> 冲突
+  const linked = await githubLink(env, sessionA, 99, "side");
+  const loc = new URL(linked.headers.get("Location"), ORIGIN);
+  assert.equal(loc.searchParams.get("login_error"), "link_conflict");
+  assert.equal(loc.searchParams.get("provider"), "github");
+  const pending = loc.searchParams.get("pending");
   assert.ok(pending);
+  assert.equal(cookieValue(linked, "mlb_session"), "");
 
-  const mineBefore = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: session } }), env })).json();
-  const otherBefore = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: googleSession } }), env })).json();
-  assert.deepEqual(mineBefore.data.favorites, ["gh"]);
-  assert.deepEqual(otherBefore.data.favorites, ["g"]);
+  // 冲突确认前两边数据都不受影响
+  const mineBefore = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: sessionA } }), env })).json();
+  const otherBefore = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: sessionB } }), env })).json();
+  assert.deepEqual(mineBefore.data.favorites, ["keep"]);
+  assert.deepEqual(otherBefore.data.favorites, ["other"]);
 
-  const noOrigin = await onConflict({ request: conflictPost(session, pending, ""), env });
-  assert.equal(noOrigin.status, 403);
-  const evil = await onConflict({ request: conflictPost(session, pending, "https://evil.example"), env });
-  assert.equal(evil.status, 403);
+  // 非法来源、过期/伪造/不存在的确认 token 均拒绝
+  assert.equal((await onConflict({ request: conflictPost(sessionA, pending, ""), env })).status, 403);
+  assert.equal((await onConflict({ request: conflictPost(sessionA, pending, "https://evil.example"), env })).status, 403);
   const expired = await seal({
-    typ: "conflict", jti: "expired", accountId: "42", otherAccountId: "google:10001",
-    kind: "google", subject: "10001", exp: Math.floor(Date.now() / 1000) - 30,
+    typ: "conflict", jti: "expired", accountId: "42", otherAccountId: "99",
+    kind: "github", subject: "99", exp: Math.floor(Date.now() / 1000) - 30,
   }, SECRET);
-  assert.equal((await onConflict({ request: conflictPost(session, expired), env })).status, 400);
+  assert.equal((await onConflict({ request: conflictPost(sessionA, expired), env })).status, 400);
   const forged = await seal({
-    typ: "conflict", jti: crypto.randomUUID(), accountId: "42", otherAccountId: "google:10001",
-    kind: "google", subject: "10001", exp: Math.floor(Date.now() / 1000) + 300,
+    typ: "conflict", jti: crypto.randomUUID(), accountId: "42", otherAccountId: "99",
+    kind: "github", subject: "99", exp: Math.floor(Date.now() / 1000) + 300,
   }, "wrong-secret");
-  assert.equal((await onConflict({ request: conflictPost(session, forged), env })).status, 400);
+  assert.equal((await onConflict({ request: conflictPost(sessionA, forged), env })).status, 400);
   const ghost = await seal({
-    typ: "conflict", jti: crypto.randomUUID(), accountId: "42", otherAccountId: "google:10001",
-    kind: "google", subject: "10001", exp: Math.floor(Date.now() / 1000) + 300,
+    typ: "conflict", jti: crypto.randomUUID(), accountId: "42", otherAccountId: "99",
+    kind: "github", subject: "99", exp: Math.floor(Date.now() / 1000) + 300,
   }, SECRET);
-  assert.equal((await onConflict({ request: conflictPost(session, ghost), env })).status, 400);
-  const stillOther = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: googleSession } }), env })).json();
-  assert.deepEqual(stillOther.data.favorites, ["g"]);
-  assert.equal(stillOther.user.id, "google:10001");
+  assert.equal((await onConflict({ request: conflictPost(sessionA, ghost), env })).status, 400);
 
-  const ok = await onConflict({ request: conflictPost(await conflictJar(session, pending, linked), pending), env });
+  // 确认转移后，只能成功一次；账号 B 被注销，GitHub 99 转到账号 A
+  const ok = await onConflict({ request: conflictPost(await conflictJar(sessionA, pending, linked), pending), env });
   assert.equal(ok.status, 200, JSON.stringify(await ok.clone().json()));
-  const again = await onConflict({ request: conflictPost(await conflictJar(session, pending, linked), pending), env });
+  const again = await onConflict({ request: conflictPost(await conflictJar(sessionA, pending, linked), pending), env });
   assert.equal(again.status, 400);
 
-  const account = await (await onAccount({ request: new Request(ORIGIN + "/api/account", { headers: { cookie: session } }), env })).json();
-  assert.deepEqual(account.identities.map((i) => i.kind).sort(), ["github", "google"]);
-  assert.equal(account.identities.find((i) => i.kind === "github").login, "ada");
-  assert.equal(account.identities.find((i) => i.kind === "google").email, "ada@gmail.com");
+  const account = await (await onAccount({ request: new Request(ORIGIN + "/api/account", { headers: { cookie: sessionA } }), env })).json();
+  assert.deepEqual(account.identities, [{ kind: "github", login: "side" }]);
   assert.deepEqual(account.passkeys.map((c) => c.id), ["keep-key"]);
-  assert.deepEqual(await listCredentials(passkeys, "google:10001"), []);
-  const mine = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: session } }), env })).json();
-  assert.deepEqual(mine.data.favorites, ["gh"]);
+  assert.deepEqual(await listCredentials(passkeys, "99"), []);
+  const mine = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: sessionA } }), env })).json();
+  assert.deepEqual(mine.data.favorites, ["keep"]);
   assert.equal(mine.user.id, 42);
-  const gone = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: googleSession } }), env })).json();
+  const gone = await (await onMe({ request: new Request(ORIGIN + "/api/me", { headers: { cookie: sessionB } }), env })).json();
   assert.equal(gone.user, null);
-
-  const fresh = await githubCallback(env, "", 99, "side");
-  const sideSession = await unseal(cookieValue(fresh, "mlb_session"), SECRET, "session");
-  assert.equal(sideSession.id, 99);
-  const sideData = await (await onMe({
-    request: new Request(ORIGIN + "/api/me", { headers: { cookie: "mlb_session=" + cookieValue(fresh, "mlb_session") } }),
-    env,
-  })).json();
-  assert.equal(sideData.data, null);
 });
 
 serial("确认凭证如果指向当前账号，不会注销当前账号", async () => {
@@ -565,28 +419,43 @@ serial("不能解绑最后一种登录方式；有通行密钥时可以解绑，
   assert.equal((await lastKey.json()).message, "至少保留一种登录方式");
 });
 
+serial("数据库里残留的历史非 GitHub 身份不展示、也不能顶替唯一登录方式", async () => {
+  const db = fakeD1();
+  const env = envWith({ MLB_DB: db });
+  const first = await githubCallback(env, "", 42, "ada");
+  const session = "mlb_session=" + cookieValue(first, "mlb_session");
+  await db.prepare(
+    "INSERT INTO identities (kind, subject, account_id, label, name, email, picture, linked_at) VALUES (?1, ?2, ?3, ?4, '', ?4, '', 1)",
+  ).bind("legacy_other", "10001", "42", "old@example.com").run();
+
+  const account = await (await onAccount({ request: new Request(ORIGIN + "/api/account", { headers: { cookie: session } }), env })).json();
+  assert.deepEqual(account.identities, [{ kind: "github", login: "ada" }]);
+
+  const blocked = await onUnlink({
+    request: new Request(ORIGIN + "/api/account/identities/github", { method: "DELETE", headers: { origin: ORIGIN, cookie: session } }),
+    env,
+    params: { kind: "github" },
+  });
+  assert.equal(blocked.status, 409);
+  assert.equal((await blocked.json()).error, "last_method");
+});
+
 serial("state 不对或绑定 Cookie 被改过时，不会登录，也不会绑上", async () => {
   const env = envWith({ MLB_DB: fakeD1() });
   const first = await githubCallback(env, "", 7, "bee");
   const session = "mlb_session=" + cookieValue(first, "mlb_session");
-  mockGoogle({ sub: "30003", email: "bee@gmail.com" });
-  const start = await onGoogleLogin({
-    request: new Request(ORIGIN + "/api/auth/google?intent=link", { headers: { cookie: session, "Sec-Fetch-Mode": "navigate" } }),
-    env,
-  });
-  const bad = await onGoogleCallback({
-    request: new Request(ORIGIN + "/api/auth/google/callback?code=the-code&state=nope", { headers: { cookie: jar(start, session) } }),
-    env,
-  });
-  assert.match(bad.headers.get("Location"), /login_error=google_state$/);
-  const account = await (await onAccount({ request: new Request(ORIGIN + "/api/account", { headers: { cookie: session } }), env })).json();
-  assert.deepEqual(account.identities.map((i) => i.kind), ["github"]);
 
   mockGithub(8, "other");
   const login = await onGithubLogin({
     request: new Request(ORIGIN + "/api/auth/login?intent=link", { headers: { cookie: session } }),
     env,
   });
+  const badState = await onGithubCallback({
+    request: new Request(ORIGIN + "/api/auth/callback?code=c&state=nope", { headers: { cookie: jar(login, session) } }),
+    env,
+  });
+  assert.match(badState.headers.get("Location"), /login_error=state$/);
+
   const tampered = jar(login, session).replace(/mlb_link=[^;]*/, "mlb_link=tampered");
   const res = await onGithubCallback({
     request: new Request(ORIGIN + "/api/auth/callback?code=c&state=" + cookieValue(login, "mlb_state"), { headers: { cookie: tampered } }),
@@ -597,14 +466,6 @@ serial("state 不对或绑定 Cookie 被改过时，不会登录，也不会绑�
   const after = await (await onAccount({ request: new Request(ORIGIN + "/api/account", { headers: { cookie: session } }), env })).json();
   assert.deepEqual(after.identities, [{ kind: "github", login: "bee" }]);
 });
-
-function stagedStart(cookies) {
-  const headers = new Headers();
-  for (const [name, value] of Object.entries(cookies)) {
-    headers.append("Set-Cookie", `${name}=${value}; HttpOnly; Path=/api/auth`);
-  }
-  return new Response(null, { status: 302, headers });
-}
 
 serial("没有 D1 时用已有的 KV 保存绑定；两个都没有时登录仍可用，但不能绑定", async () => {
   const kv = memoryKv();
@@ -624,18 +485,8 @@ serial("没有 D1 时用已有的 KV 保存绑定；两个都没有时登录仍�
   });
   assert.match(first.headers.get("Location"), /login=github$/);
   const session = "mlb_session=" + cookieValue(first, "mlb_session");
-  mockGoogle({ sub: "20002", email: "bee@gmail.com", name: "蜜蜂" });
-  const gState = crypto.randomUUID();
-  const start = stagedStart({
-    mlb_state: gState,
-    mlb_pkce: "pkce",
-    mlb_nonce: "nonce-kv",
-    mlb_link: await sealLinkIntent("42", SECRET),
-  });
-  const linked = await finishGoogle(env, start, session);
-  assert.match(linked.headers.get("Location"), /login=linked_google$/);
   const account = await (await onAccount({ request: new Request(ORIGIN + "/api/account", { headers: { cookie: session } }), env })).json();
-  assert.equal(account.identities.find((i) => i.kind === "google").email, "bee@gmail.com");
+  assert.deepEqual(account.identities, [{ kind: "github", login: "ada" }]);
 
   const bare = envWith({});
   const bareStart = await onGithubLogin({ request: new Request(ORIGIN + "/api/auth/login"), env: bare });

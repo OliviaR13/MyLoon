@@ -206,7 +206,7 @@ test("已存在的通行密钥 ID 不能被另一个账号覆盖", async () => {
   await assert.rejects(() => putCredential(kv, { ...row, userId: "2", credentialId: "same" }), (err) => err.code === "credential_exists");
 });
 
-test("GitHub 授权带上 S256，允许名单同时看 GitHub 用户名和 Google 邮箱", async () => {
+test("GitHub 授权带上 S256，允许名单按用户名不区分大小写匹配", async () => {
   const start = await onGithubLogin({
     request: new Request(ORIGIN + "/api/auth/login"),
     env: { GITHUB_CLIENT_ID: "id", SESSION_SECRET: SECRET, MLB_DB: fakeD1() },
@@ -215,9 +215,9 @@ test("GitHub 授权带上 S256，允许名单同时看 GitHub 用户名和 Googl
   assert.equal(loc.searchParams.get("code_challenge_method"), "S256");
   assert.ok(loc.searchParams.get("code_challenge"));
   assert.equal(allowListed({ ALLOWED_USERS: "" }, "anyone"), true);
-  assert.equal(allowListed({ ALLOWED_USERS: "Ada, bee@gmail.com" }, "ada"), true);
-  assert.equal(allowListed({ ALLOWED_USERS: "Ada" }, "bee@gmail.com"), false);
-  assert.equal(allowListed({ ALLOWED_USERS: "bee@gmail.com" }, "", "Bee@gmail.com"), true);
+  assert.equal(allowListed({ ALLOWED_USERS: "Ada, bee" }, "ada"), true);
+  assert.equal(allowListed({ ALLOWED_USERS: "Ada" }, "bee"), false);
+  assert.equal(allowListed({ ALLOWED_USERS: "bee" }, "", "Bee"), true);
 });
 
 test("旧的直接签名令牌在指定用途时仍然能解开", async () => {

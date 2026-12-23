@@ -1,4 +1,4 @@
-/* 手机确认登录（/api/auth/device）：独立的一种登录方式，不改动 GitHub / Google / 通行密钥的流程。
+/* 手机确认登录（/api/auth/device）：独立的一种登录方式，不改动 GitHub / 通行密钥的流程。
    未登录的一端显示二维码和两位数；已登录的手机扫码后会打开独立的确认页（/device，见 device-approve.js）。
    电脑上点「手机确认」（已记住账号）时，手机只要开着本站，就会在几秒内自动跳到确认页。 */
 import { $id } from "./dom.js";

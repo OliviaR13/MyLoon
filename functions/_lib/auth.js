@@ -125,12 +125,30 @@ export async function getSessionOr503(request, env) {
   }
 }
 
-// ALLOWED_USERS：逗号分隔的 GitHub 用户名和 Google 邮箱，不区分大小写。
-// 空着表示不限制。通行密钥沿用注册时记下的用户名或邮箱。
+// ALLOWED_USERS：逗号分隔的 GitHub 用户名，不区分大小写。
+// 空着表示不限制。通行密钥沿用注册时记下的用户名。
 export function allowListed(env, ...ids) {
   const list = String(env?.ALLOWED_USERS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   if (!list.length) return true;
   return ids.some((id) => id && list.includes(String(id).trim().toLowerCase()));
+}
+
+export function randomToken(bytes = 32) {
+  const buf = new Uint8Array(bytes);
+  crypto.getRandomValues(buf);
+  return b64(buf);
+}
+
+export async function codeChallenge(verifier) {
+  const digest = await crypto.subtle.digest("SHA-256", enc.encode(verifier));
+  return b64(digest);
+}
+
+// /api/me 返回给页面的公开资料。
+export function publicSessionUser(user) {
+  if (!user || user.id == null) return null;
+  const login = typeof user.login === "string" ? user.login : "";
+  return { id: user.id, login, name: login || "已登录", provider: "github", picture: "", email: "" };
 }
 
 // GET / HEAD：没有 Origin 时放行（和原来一样）。

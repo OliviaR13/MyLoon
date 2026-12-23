@@ -19,7 +19,6 @@ import { resetSyncCache } from "../functions/_lib/sync-store.js";
 import { b64urlDecode, b64urlEncode } from "../functions/_lib/webauthn.js";
 import { onRequestGet as onMe, onRequestPut } from "../functions/api/me.js";
 import { onRequestGet as githubCallback } from "../functions/api/auth/callback.js";
-import { onRequestGet as googleCallback } from "../functions/api/auth/google/callback.js";
 import { onRequestPost as loginOptions } from "../functions/api/auth/passkey/login/options.js";
 import { onRequestPost as loginVerify } from "../functions/api/auth/passkey/login/verify.js";
 import { onRequestPost as registerVerify } from "../functions/api/auth/passkey/register/verify.js";
@@ -150,12 +149,10 @@ test("正常提交后进入冷静期，重复提交不改日期，旧会话立�
   assert.equal(reg.status, 401);
 });
 
-test("GitHub、Google 和通行密钥登录都停在注销页，不发正常会话", async () => {
+test("GitHub 和通行密钥登录都停在注销页，不发正常会话", async () => {
   const env = envBase({
     GITHUB_CLIENT_ID: "gh-client",
     GITHUB_CLIENT_SECRET: "gh-secret",
-    GOOGLE_CLIENT_ID: "google-client",
-    GOOGLE_CLIENT_SECRET: "google-secret",
   });
   await requestDeletion(env, "42");
   const previousFetch = globalThis.fetch;
@@ -176,52 +173,6 @@ test("GitHub、Google 和通行密钥登录都停在注销页，不发正常会�
     assert.equal(new URL(gh.headers.get("location"), ORIGIN).pathname, "/deletion.html");
     assert.match(setCookie(gh, "mlb_deletion"), /^mlb_deletion=/);
     assert.match(setCookie(gh, "mlb_session"), /Max-Age=0/);
-  } finally {
-    globalThis.fetch = previousFetch;
-  }
-
-  await requestDeletion(env, "google:10001");
-  const { publicKey, privateKey } = await crypto.subtle.generateKey(
-    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
-    true,
-    ["sign", "verify"],
-  );
-  const jwk = await crypto.subtle.exportKey("jwk", publicKey);
-  jwk.kid = "del-k1";
-  jwk.alg = "RS256";
-  jwk.use = "sig";
-  const now = Math.floor(Date.now() / 1000);
-  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "del-k1" })).toString("base64url");
-  const payload = Buffer.from(JSON.stringify({
-    iss: "https://accounts.google.com",
-    aud: "google-client",
-    sub: "10001",
-    email: "ada@gmail.com",
-    email_verified: true,
-    name: "阿达",
-    nonce: "nonce-1",
-    iat: now,
-    exp: now + 600,
-  })).toString("base64url");
-  const sig = Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", privateKey, new TextEncoder().encode(`${header}.${payload}`))).toString("base64url");
-  const jwt = `${header}.${payload}.${sig}`;
-  globalThis.fetch = async (url) => {
-    const u = String(url);
-    if (u.includes("oauth2.googleapis.com/token")) return Response.json({ id_token: jwt });
-    if (u.includes("oauth2/v3/certs")) return Response.json({ keys: [jwk] });
-    throw new Error("unexpected");
-  };
-  try {
-    const g = await googleCallback({
-      request: new Request(ORIGIN + "/api/auth/google/callback?code=c&state=st", {
-        headers: { cookie: "mlb_state=st; mlb_pkce=verifier; mlb_nonce=nonce-1" },
-      }),
-      env,
-    });
-    assert.equal(g.status, 302);
-    assert.equal(new URL(g.headers.get("location"), ORIGIN).pathname, "/deletion.html");
-    assert.match(setCookie(g, "mlb_deletion"), /^mlb_deletion=/);
-    assert.match(setCookie(g, "mlb_session"), /Max-Age=0/);
   } finally {
     globalThis.fetch = previousFetch;
   }

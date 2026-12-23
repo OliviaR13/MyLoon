@@ -1,6 +1,6 @@
 // 一个账号可以绑定多种登录方式。同步数据仍按账号 ID 存放，不搬迁。
 //
-// 老用户的账号 ID 就是原来的会话 ID：GitHub 用数字 ID 的字符串，Google 用 "google:<sub>"。
+// 老用户的账号 ID 就是原来的会话 ID：GitHub 用数字 ID 的字符串。
 // 第一次登录时如果还没有账号行，就用这个老 ID 建账号，收藏和设置还在原来的键上。
 // 解绑之后再用同一种方式登录，会另开一个新账号，不会悄悄并回去。
 //
@@ -12,12 +12,11 @@ import { SESSION_TTL, getCookie, seal, unseal } from "./auth.js";
 import { isAccountDeleted, markAccountDeleted } from "./account-tomb.js";
 import { isAccountBlocked } from "./account-deletion.js";
 
-const KINDS = new Set(["github", "google"]);
+const KINDS = new Set(["github"]);
 const CONFLICT_TTL = 300;
 
 export function legacyAccountId(kind, subject) {
   if (kind === "github") return String(subject);
-  if (kind === "google") return "google:" + subject;
   return "";
 }
 
@@ -37,44 +36,18 @@ export function githubProfile(user) {
   return { kind: "github", subject, label, name: "", email: "", picture: "" };
 }
 
-export function googleProfile(profile) {
-  const subject = String(profile?.sub || "");
-  const email = clean(profile?.email, 254).toLowerCase();
-  if (!/^[A-Za-z0-9_-]{1,255}$/.test(subject) || !email) return null;
-  return {
-    kind: "google",
-    subject,
-    label: email,
-    name: clean(profile?.name, 80),
-    email,
-    picture: clean(profile?.picture, 500),
-  };
-}
-
 // 只有「会话 ID 本身就是这种登录方式的老 ID」时，才把它补写成一条身份。
 // 用绑定上来的另一种方式登录时，会话 ID 是账号 ID，不能据此再造一条身份。
 export function legacyIdentityFromSession(user) {
   const id = sessionAccountId(user);
   if (!id) return null;
-  if ((user.provider === "google" || id.startsWith("google:")) && id.startsWith("google:")) {
-    return googleProfile({
-      sub: id.slice("google:".length),
-      email: user.email || "",
-      name: user.name || user.login || "",
-      picture: user.picture || "",
-    });
-  }
-  if (user.provider !== "google" && /^\d+$/.test(id)) return githubProfile({ id, login: user.login });
+  if (/^\d+$/.test(id)) return githubProfile({ id, login: user.login });
   return null;
 }
 
 export function sessionPayload(accountId, profile) {
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL;
   const id = /^\d+$/.test(String(accountId)) ? Number(accountId) : accountId;
-  if (profile.kind === "google") {
-    const name = profile.name || profile.email.split("@")[0] || "Google 用户";
-    return { id, login: name, name, email: profile.email, picture: profile.picture || "", provider: "google", exp };
-  }
   return { id, login: profile.label, exp };
 }
 
@@ -101,8 +74,7 @@ function newAccountId() {
 }
 
 function publicIdentity(row) {
-  if (row.kind === "github") return { kind: "github", login: row.label || "" };
-  return { kind: "google", email: row.email || row.label || "", name: row.name || "" };
+  return { kind: "github", login: row.label || "" };
 }
 
 function httpError(code) {
@@ -180,7 +152,7 @@ function d1Store(DB) {
     async list(accountId) {
       await ensureSchema(DB);
       const out = await DB.prepare(
-        "SELECT kind, subject, account_id, label, name, email, picture, linked_at FROM identities WHERE account_id = ?1 ORDER BY kind",
+        "SELECT kind, subject, account_id, label, name, email, picture, linked_at FROM identities WHERE account_id = ?1 AND kind = 'github' ORDER BY kind",
       ).bind(accountId).all();
       return (out.results || []).map(rowToIdentity);
     },
@@ -285,7 +257,10 @@ function d1Store(DB) {
     },
     async dropAccount(accountId) {
       await ensureSchema(DB);
-      await DB.prepare("DELETE FROM accounts WHERE id = ?1").bind(accountId).run();
+      await DB.batch([
+        DB.prepare("DELETE FROM identities WHERE account_id = ?1").bind(accountId),
+        DB.prepare("DELETE FROM accounts WHERE id = ?1").bind(accountId),
+      ]);
     },
   };
 }
@@ -366,7 +341,7 @@ function kvStore(KV) {
     async list(accountId) {
       const account = await load(accountId);
       if (!account) return [];
-      return ["github", "google"].filter((kind) => account.identities[kind]).map((kind) => {
+      return ["github"].filter((kind) => account.identities[kind]).map((kind) => {
         const profile = account.identities[kind];
         return identityOf(kind, profile.subject, accountId, profile, profile.linkedAt);
       });

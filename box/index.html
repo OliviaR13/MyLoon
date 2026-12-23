@@ -123,13 +123,6 @@
           <span class="row-text"><span>GitHub</span><span class="sub" id="loginSub">用 GitHub 账号登录</span></span>
           <a class="btn btn-login" id="loginBtn" href="/api/auth/login"><svg class="b-ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub 登录</span></a>
         </div>
-        <div class="row" id="googleRow">
-          <span class="row-text"><span>Google</span><span class="sub" id="googleSub">正在检查是否可用…</span></span>
-          <button class="btn btn-login" id="googleBtn" type="button" disabled>
-            <svg class="g-logo b-ico" viewBox="0 0 48 48" width="16" height="16" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3.1l5.7-5.7C34.2 6.1 29.4 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 12 24 12c3.1 0 5.8 1.2 8 3.1l5.7-5.7C34.2 6.1 29.4 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 10-2 13.6-5.2l-6.3-5.3C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-1.1 3.2-3.5 5.7-6.7 7.1l6.3 5.3C37.4 41.2 44 36 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>
-            <span>Google 登录</span>
-          </button>
-        </div>
         <div class="row" id="passkeyRow">
           <span class="row-text"><span>通行密钥</span><span class="sub" id="passkeySub">正在检查是否可用…</span></span>
           <button class="btn btn-login" id="passkeyBtn" type="button" disabled><svg class="b-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l3 3M15 8l2 2"/></svg><span>通行密钥登录</span></button>
@@ -151,10 +144,6 @@
           <div class="row">
             <span class="row-text"><span>GitHub</span><span class="sub" id="linkGithubSub">正在读取…</span></span>
             <button class="btn btn-ghost" id="linkGithubBtn" type="button" disabled>绑定</button>
-          </div>
-          <div class="row">
-            <span class="row-text"><span>Google</span><span class="sub" id="linkGoogleSub">正在读取…</span></span>
-            <button class="btn btn-ghost" id="linkGoogleBtn" type="button" disabled>绑定</button>
           </div>
           <div id="passkeyList"></div>
           <div class="row">
@@ -267,7 +256,7 @@
       </div>
       <h3 class="group-title privacy-title">隐私说明</h3>
       <p class="group-foot privacy">MyLoon 不接入网站统计分析，不追踪用户行为，也不主动收集浏览记录等个人信息。</p>
-      <p class="group-foot privacy">未登录时，收藏与设置仅保存在当前浏览器中。GitHub 登录只读取公开用户名和头像，Google 登录只读取姓名、头像和已验证的邮箱，用来显示登录状态；两者都不申请其他权限，也不保存访问令牌。通行密钥只在服务器保存公钥信息，不保存生物特征。同一个账号可以绑定多种登录方式，绑定关系保存在站点的云端存储中。</p>
+      <p class="group-foot privacy">未登录时，收藏与设置仅保存在当前浏览器中。GitHub 登录只读取公开用户名和头像，用来显示登录状态，不申请其他权限，也不保存访问令牌。通行密钥只在服务器保存公钥信息，不保存生物特征。同一个账号可以绑定多种登录方式，绑定关系保存在站点的云端存储中。</p>
       <p class="group-foot privacy">登录后，收藏及已启用同步的偏好设置将与账号 ID 关联并保存至云端，用于跨设备同步。</p>
       <p class="group-foot privacy">人机验证由 Cloudflare Turnstile 提供。</p>
       <p class="group-foot privacy"><a href="./privacy.html">完整隐私政策</a> · <a href="./terms.html">使用条款</a> · <a href="./license.html">版权与许可</a></p>
@@ -339,7 +328,7 @@
           <li style="--i:1"><span><b>14 天内</b>重新登录，可以取消注销</span></li>
           <li style="--i:2"><span><b>第 14 天</b>账号和云端数据永久删除，无法恢复</span></li>
         </ol>
-        <p class="del-scope"><strong>会删除：</strong>账号、登录方式、通行密钥、云端收藏和设置。<br><strong>不受影响：</strong>本机浏览器里的收藏和设置，以及你的 GitHub / Google 账号本身。</p>
+        <p class="del-scope"><strong>会删除：</strong>账号、登录方式、通行密钥、云端收藏和设置。<br><strong>不受影响：</strong>本机浏览器里的收藏和设置，以及你的 GitHub 账号本身。</p>
         <p class="del-note" id="deleteNote" hidden>已重新验证身份，勾选确认后即可提交。</p>
         <label class="del-ack">
           <input type="checkbox" id="deleteAck">
@@ -351,7 +340,6 @@
           <p>为确认是你本人，请先重新验证身份，验证后会回到这里。</p>
           <div class="del-reauth-btns">
             <a class="btn btn-ghost" id="deleteReauthGithub" href="/api/auth/login?intent=reauth">用 GitHub 重新验证</a>
-            <a class="btn btn-ghost" id="deleteReauthGoogle" href="/api/auth/google?intent=reauth">用 Google 重新验证</a>
           </div>
         </div>
         <div class="conflict-actions">

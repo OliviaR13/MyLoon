@@ -1,5 +1,5 @@
 // POST /api/account/bark/options：有通行密钥时发一次性挑战（已经解锁就直接告诉页面不用再验）；
-// 没有通行密钥时告诉页面最近是否已用 GitHub / Google 重新验证过。
+// 没有通行密钥时告诉页面最近是否已用 GitHub 重新验证过。
 import { getSessionOr503, json, sameOrigin } from "../../../_lib/auth.js";
 import { sessionAccountId } from "../../../_lib/accounts.js";
 import { reauthFresh } from "../../../_lib/account-deletion.js";

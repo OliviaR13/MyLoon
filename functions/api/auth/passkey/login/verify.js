@@ -1,4 +1,4 @@
-// POST /api/auth/passkey/login/verify：核对断言，通过后写入和 GitHub / Google 相同的 mlb_session。
+// POST /api/auth/passkey/login/verify：核对断言，通过后写入和 GitHub 相同的 mlb_session。
 import { allowListed, cookie, issueSession, json, SESSION_TTL } from "../../../../_lib/auth.js";
 import { rateLimit } from "../../../../_lib/rate-limit.js";
 import { bytesField, httpError, readBody, rpOrError, unavailable } from "../../../../_lib/passkey-http.js";

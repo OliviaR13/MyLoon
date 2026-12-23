@@ -1,7 +1,7 @@
 // Bark 推送（iOS）：每个账号一把 Bark 密钥，加密后存在 D1 的 bark_keys 表里。
 //   - 只支持官方服务器 api.day.app，不接受自定义地址（避免被拿来请求内网）。
 //   - 密钥用 SESSION_SECRET 派生的 AES-GCM 加密，并绑定账号 ID；换了 SESSION_SECRET 之后旧密钥解不开，当作未设置，重新填一次即可。
-//   - 查看 / 修改前必须验证本人：有通行密钥就验通行密钥，没有就要 10 分钟内用 GitHub / Google 重新登录。
+//   - 查看 / 修改前必须验证本人：有通行密钥就验通行密钥，没有就要 10 分钟内用 GitHub 重新登录。
 //     通行密钥验证通过后，会下发一个 5 分钟的解锁 Cookie（mlb_bark_ok），这段时间里不必每次都弹通行密钥。
 import { cookie, getCookie, seal, unseal } from "./auth.js";
 

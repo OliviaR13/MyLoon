@@ -1,4 +1,4 @@
-// GET /api/account：当前账号已绑定的 GitHub、Google 和通行密钥。
+// GET /api/account：当前账号已绑定的 GitHub 和通行密钥。
 import { getSessionOr503, json } from "../../_lib/auth.js";
 import {
   ACCOUNT_STORE_MESSAGE,
