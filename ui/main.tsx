@@ -14,6 +14,12 @@ import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, Gla
 import { state } from '../state.js'
 import { Switch } from './upstream/src/components/liquid-glass/controls/Switch'
 import { Checkbox } from './upstream/src/components/liquid-glass/controls/Checkbox'
+import { COHESION } from './upstream/src/components/liquid-glass/engine'
+
+// 关闭按钮间的液态粘连（COHESION）：原版引擎只按屏幕坐标判断相邻按钮，不区分弹窗与被遮住的主页，
+// 也不区分顶栏/底栏与滚动内容；弹窗里的按钮经过主页按钮上方时，shader 会把重叠区域切掉形成缺口甚至整颗消失。
+// 本站按钮均不拖拽（pull={false}），不需要按钮间粘连。
+COHESION.on = false
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T & HTMLElement>(s)
 const darkQuery = matchMedia('(prefers-color-scheme: dark)')
