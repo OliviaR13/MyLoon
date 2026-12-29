@@ -532,6 +532,17 @@ export async function confirmConflict(env, user, token, marker = "") {
   await store.dropAccount(pending.otherAccountId);
   await deleteSyncedData(env, pending.otherAccountId);
   await deleteAccountPasskeys(env, pending.otherAccountId);
+  await deleteAccountPassword(env, pending.otherAccountId);
+}
+
+async function deleteAccountPassword(env, accountId) {
+  if (!env?.MLB_DB) return;
+  try {
+    const { deletePassword } = await import("./passwords.js");
+    await deletePassword(env, accountId);
+  } catch {
+    /* 这个账号可能没有设置过密码 */
+  }
 }
 
 async function deleteSyncedData(env, accountId) {
@@ -576,9 +587,12 @@ export async function assertPasskeyRemovable(env, user) {
   const store = openAccountStore(env);
   if (!store) return;
   await store.ensureFromSession(user);
-  const identities = await store.list(sessionAccountId(user));
-  const passkeys = await passkeyCount(env, sessionAccountId(user));
-  if (identities.length + passkeys <= 1) throw httpError("last_method");
+  const accountId = sessionAccountId(user);
+  const identities = await store.list(accountId);
+  const passkeys = await passkeyCount(env, accountId);
+  const { passwordCount } = await import("./passwords.js");
+  const passwords = await passwordCount(env, accountId);
+  if (identities.length + passkeys + passwords <= 1) throw httpError("last_method");
 }
 
 export async function passkeyCount(env, accountId) {

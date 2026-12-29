@@ -19,10 +19,13 @@ const LIMITS = {
   "device-act": 30,
   "bark-act": 20,
   "session-act": 20,
+  "password-login": 10,
+  "password-login-user": 10,
+  "password-act": 10,
 };
 
 const ready = new WeakMap();
-const FAIL_CLOSED = new Set(["passkey-reg-opt", "passkey-reg-ver", "passkey-login-opt", "passkey-login-ver", "auth-github", "conflict", "account-delete", "account-delete-act", "device-start", "device-poll", "device-act", "bark-act", "session-act"]);
+const FAIL_CLOSED = new Set(["passkey-reg-opt", "passkey-reg-ver", "passkey-login-opt", "passkey-login-ver", "auth-github", "conflict", "account-delete", "account-delete-act", "device-start", "device-poll", "device-act", "bark-act", "session-act", "password-login", "password-login-user", "password-act"]);
 const enc = new TextEncoder();
 
 function ensureTable(DB) {
@@ -43,9 +46,9 @@ function pepper(env) {
   return env?.SESSION_SECRET || env?.TURNSTILE_SECRET || env?.INSTALL_HASH_SECRET || "mlb-rate-limit";
 }
 
-async function bucketKey(request, env, route) {
-  const ip = request.headers.get("CF-Connecting-IP") || "";
-  const digest = await crypto.subtle.digest("SHA-256", enc.encode(`${pepper(env)}|${route}|${ip}`));
+async function bucketKey(request, env, route, subject = "") {
+  const keyPart = subject ? `u:${subject}` : (request.headers.get("CF-Connecting-IP") || "");
+  const digest = await crypto.subtle.digest("SHA-256", enc.encode(`${pepper(env)}|${route}|${keyPart}`));
   const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
   return hex;
 }
@@ -71,8 +74,8 @@ async function hitKv(KV, k, win) {
   return n;
 }
 
-// 返回 429 响应，或 null 表示可以继续。
-export async function rateLimit(request, env, route) {
+// 返回 429 响应，或 null 表示可以继续。subject 可选，用来按用户名等业务键单独限流。
+export async function rateLimit(request, env, route, subject = "") {
   const limit = LIMITS[route];
   if (!limit) return null;
   const win = Math.floor(Date.now() / 1000 / WINDOW);
@@ -80,7 +83,7 @@ export async function rateLimit(request, env, route) {
   try {
     if (FAIL_CLOSED.has(route) && !env?.MLB_DB) return json({ error: "rate_limit_unavailable" }, 503);
     if (!env?.MLB_DB && !env?.MLB_KV) return null;
-    const k = await bucketKey(request, env, route);
+    const k = await bucketKey(request, env, route, subject);
     const n = env.MLB_DB ? await hitD1(env.MLB_DB, k, win) : await hitKv(env.MLB_KV, k, win);
     if (n > limit) return limited(retryAfter);
     return null;

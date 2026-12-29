@@ -1,4 +1,4 @@
-// GET /api/account：当前账号已绑定的 GitHub 和通行密钥。
+// GET /api/account：当前账号已绑定的 GitHub、通行密钥和密码状态。
 import { getSessionOr503, json } from "../../_lib/auth.js";
 import {
   ACCOUNT_STORE_MESSAGE,
@@ -8,6 +8,7 @@ import {
   sessionAccountId,
 } from "../../_lib/accounts.js";
 import { listCredentials } from "../../_lib/passkeys.js";
+import { getPasswordByAccount, passwordEnabled } from "../../_lib/passwords.js";
 
 export async function onRequestGet({ request, env }) {
   const got = await getSessionOr503(request, env);
@@ -38,12 +39,26 @@ export async function onRequestGet({ request, env }) {
       return json({ error: "storage_error" }, 500);
     }
   }
+  const password = { enabled: passwordEnabled(env), configured: false, username: "", updatedAt: 0 };
+  if (password.enabled) {
+    try {
+      const cred = await getPasswordByAccount(env, accountId);
+      if (cred) {
+        password.configured = true;
+        password.username = cred.username;
+        password.updatedAt = cred.updatedAt;
+      }
+    } catch {
+      return json({ error: "storage_error" }, 500);
+    }
+  }
   return json({
     configured: !!store,
     accountId,
     identities,
     passkeys,
     passkeysEnabled,
+    password,
     ...(store ? {} : { message: ACCOUNT_STORE_MESSAGE }),
   });
 }

@@ -45,9 +45,14 @@ export function initAccount() {
   let accountsConfigured = false;
   let linked = [];
   let passkeyCreds = [];
+  let passwordInfo = { enabled: false, configured: false, username: "", updatedAt: 0 };
   let accountsState = "loading"; // loading | ok | error
   const SIGNED_OUT_SUB = "用 GitHub 账号登录";
   const ONLY_METHOD = "唯一的登录方式";
+  const methodCount = () => linked.length + passkeyCreds.length + (passwordInfo.configured ? 1 : 0);
+  const emitMethods = () => document.dispatchEvent(new CustomEvent("account:methods", {
+    detail: { user, linked, passkeyCreds, password: passwordInfo, methodCount: methodCount() },
+  }));
 
   const setHint = (on) => (on ? lsSet(LOGIN_HINT_KEY, "1") : lsRemove(LOGIN_HINT_KEY));
   const ownMaster = () => lsGet(SYNC_KEYS.master) !== "0";
@@ -437,7 +442,7 @@ export function initAccount() {
       if (list) {
         list.replaceChildren();
         const creds = passkeyCreds;
-        const last = linked.length + creds.length <= 1;
+        const last = methodCount() <= 1;
         if (!creds.length) {
           const empty = document.createElement("div");
           empty.className = "row";
@@ -486,6 +491,7 @@ export function initAccount() {
     }
     paintLinkRow("github", $id("linkGithubSub"), $id("linkGithubBtn"));
     renderAccount();
+    emitMethods();
   }
 
   async function afterPasskeyLogin() {
@@ -552,6 +558,7 @@ export function initAccount() {
   function forgetSession(message) {
     user = null;
     linked = [];
+    passwordInfo = { enabled: passwordInfo.enabled, configured: false, username: "", updatedAt: 0 };
     accountsConfigured = false;
     dirty = false;
     settingsDirty.look = settingsDirty.cards = settingsDirty.panel = false;
@@ -563,7 +570,7 @@ export function initAccount() {
     refreshPasskeys();
   }
 
-  /* 注销账号：弹窗里先勾选确认 → 验证身份（通行密钥，或 10 分钟内用 GitHub 重新登录）→ 提交 → 成功页 → 退出登录。
+  /* 注销账号：弹窗里先勾选确认 → 验证身份（通行密钥、10 分钟内 GitHub 重新登录或账号密码）→ 提交 → 成功页 → 退出登录。
      提交中不能用 Esc / 点遮罩 / 取消关掉弹窗；需要重新验证时按钮保持禁用，验证完回到页面会自动重新打开弹窗。 */
   const delDialog = $id("deleteDialog");
   const delAck = $id("deleteAck");
@@ -571,6 +578,10 @@ export function initAccount() {
   const delLabel = $id("deleteConfirmLbl");
   const delErr = $id("deleteError");
   const delReauth = $id("deleteReauth");
+  const delReauthGithub = $id("deleteReauthGithub");
+  const delReauthPwWrap = $id("deleteReauthPwWrap");
+  const delReauthPw = $id("deleteReauthPw");
+  const delReauthPwBtn = $id("deleteReauthPwBtn");
   const DEL_LABEL = "确认注销";
   let deleting = false;       // 请求进行中
   let deleteSubmitted = false; // 已提交成功，正在显示成功页
@@ -583,17 +594,32 @@ export function initAccount() {
     delConfirm.disabled = deleting || needReauth || !delAck?.checked;
     delConfirm.toggleAttribute("data-busy", deleting);
     if ($id("deleteDismiss")) $id("deleteDismiss").disabled = deleting;
+    if (delReauthPwBtn) delReauthPwBtn.disabled = deleting || !delAck?.checked;
   }
   function setDelBusy(on, label) {
     deleting = on;
     if (delLabel) delLabel.textContent = on ? label : DEL_LABEL;
     syncDelBtn();
   }
-  function askReauth() {
+  function askReauth(opt = {}) {
     needReauth = true;
+    const hasGithub = opt.hasGithub !== false;
+    const hasPassword = !!opt.hasPassword;
     showDelError("为了安全，注销前需要先重新验证身份。");
     if (delReauth) delReauth.hidden = false;
+    if (delReauthGithub) delReauthGithub.hidden = !hasGithub;
+    if (delReauthPwWrap) delReauthPwWrap.hidden = !hasPassword;
+    if (delReauthPw) delReauthPw.value = "";
+    const text = $id("deleteReauthText");
+    if (text) {
+      text.textContent = hasPassword && !hasGithub
+        ? "为确认是你本人，请输入账号密码完成注销。"
+        : hasPassword
+          ? "为确认是你本人，请用 GitHub 重新验证，或输入账号密码确认注销。"
+          : "为确认是你本人，请先重新验证身份，验证后会回到这里。";
+    }
     syncDelBtn();
+    if (hasPassword && !hasGithub) delReauthPw?.focus({ preventScroll: true });
   }
   function openDelete({ reauthed = false } = {}) {
     if (!user || deleting || !delDialog || delDialog.open) return;
@@ -603,6 +629,8 @@ export function initAccount() {
     if (delAck) delAck.checked = false;
     showDelError("");
     if (delReauth) delReauth.hidden = true;
+    if (delReauthPwWrap) delReauthPwWrap.hidden = true;
+    if (delReauthPw) delReauthPw.value = "";
     if ($id("deleteNote")) $id("deleteNote").hidden = !reauthed;
     $id("deleteAsk").hidden = false;
     $id("deleteDone").hidden = true;
@@ -644,6 +672,41 @@ export function initAccount() {
   delDialog?.addEventListener("cancel", (e) => { e.preventDefault(); closeDelete(); });
   delDialog?.addEventListener("click", (e) => { if (e.target === delDialog) closeDelete(); });
 
+  async function submitDeletion(body) {
+    if (delLabel) delLabel.textContent = "正在提交…";
+    const res = await api("POST", "/api/account/deletion", body);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (data.error === "reauth_required") { askReauth(); return false; }
+      throw Object.assign(new Error(data.message || "注销失败，请重试"), { status: res.status });
+    }
+    deleteSubmitted = true;
+    const when = data.scheduledAt ? fmtDay(data.scheduledAt) : "14 天后";
+    $id("deleteDoneText").textContent = "账号将在 " + when + " 永久删除。在此之前重新登录，可以在注销状态页取消。";
+    $id("deleteAsk").hidden = true;
+    $id("deleteDone").hidden = false;
+    $id("deleteDoneBtn")?.focus({ preventScroll: true });
+    doneTimer = setTimeout(finishDelete, 6000);
+    return true;
+  }
+
+  delReauthPwBtn?.addEventListener("click", async () => {
+    if (deleting || deleteSubmitted || !delAck?.checked) return;
+    const pw = delReauthPw?.value || "";
+    if (!pw) { showDelError("请输入账号密码"); delReauthPw?.focus(); return; }
+    showDelError("");
+    setDelBusy(true, "正在验证…");
+    let submitted = false;
+    try {
+      submitted = await submitDeletion({ password: pw });
+    } catch (error) {
+      if (error?.status === 429) showDelError("操作太频繁了，请稍等一会儿再试。");
+      else showDelError(error?.message || "注销失败，请重试");
+    } finally {
+      if (!submitted) setDelBusy(false);
+    }
+  });
+
   $id("deleteForm")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (deleting || deleteSubmitted || needReauth || !delAck?.checked) return;
@@ -659,24 +722,10 @@ export function initAccount() {
         if (delLabel) delLabel.textContent = "请在系统弹窗里验证";
         body = await assertPasskey(opt);
       } else if (!opt.reauthFresh) {
-        askReauth();
+        askReauth(opt);
         return;
       }
-      if (delLabel) delLabel.textContent = "正在提交…";
-      const res = await api("POST", "/api/account/deletion", body);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (data.error === "reauth_required") { askReauth(); return; }
-        throw Object.assign(new Error(data.message || "注销失败，请重试"), { status: res.status });
-      }
-      submitted = true;
-      deleteSubmitted = true;
-      const when = data.scheduledAt ? fmtDay(data.scheduledAt) : "14 天后";
-      $id("deleteDoneText").textContent = "账号将在 " + when + " 永久删除。在此之前重新登录，可以在注销状态页取消。";
-      $id("deleteAsk").hidden = true;
-      $id("deleteDone").hidden = false;
-      $id("deleteDoneBtn")?.focus({ preventScroll: true });
-      doneTimer = setTimeout(finishDelete, 6000);
+      submitted = await submitDeletion(body);
     } catch (error) {
       if (error?.name === "NotAllowedError") showDelError("已取消通行密钥确认，可以再试一次。");
       else if (error?.status === 429) showDelError("操作太频繁了，请稍等一会儿再试。");
@@ -784,7 +833,7 @@ export function initAccount() {
   function paintLinkRow(kind, sub, btn) {
     if (!sub || !btn) return;
     const row = linked.find((item) => item.kind === kind);
-    const last = linked.length + passkeyCreds.length <= 1;
+    const last = methodCount() <= 1;
     const unlink = !!row;
     btn.textContent = unlink ? "解绑" : "绑定";
     btn.dataset.mode = unlink ? "unlink" : "link";
@@ -808,6 +857,7 @@ export function initAccount() {
     const foot = $id("accountManageFoot");
     if (!user) {
       linked = [];
+      passwordInfo = { enabled: passwordInfo.enabled, configured: false, username: "", updatedAt: 0 };
       accountsConfigured = false;
       accountsState = "loading";
       await refreshPasskeys();
@@ -819,6 +869,16 @@ export function initAccount() {
       if (!res.ok) throw new Error();
       accountsConfigured = data.configured === true;
       linked = data.identities || [];
+      if (data.password && typeof data.password === "object") {
+        passwordInfo = {
+          enabled: data.password.enabled === true,
+          configured: data.password.configured === true,
+          username: data.password.username || "",
+          updatedAt: Number(data.password.updatedAt) || 0,
+        };
+      } else {
+        passwordInfo = { enabled: false, configured: false, username: "", updatedAt: 0 };
+      }
       accountsState = "ok";
       if (foot) {
         foot.textContent = accountsConfigured
@@ -854,6 +914,15 @@ export function initAccount() {
     if (!btn || btn.disabled) return;
     if (btn.dataset.mode === "unlink") { unlink("github"); return; }
     location.assign("/api/auth/login?intent=link");
+  });
+
+  document.addEventListener("password:login", async () => {
+    await pullSession();
+    await refreshAccounts();
+    toast("已使用账号密码登录");
+  });
+  document.addEventListener("password:change", () => {
+    refreshAccounts();
   });
 
   refreshSeen();

@@ -1,8 +1,9 @@
-// POST /api/account/deletion/options：有通行密钥时发一次性挑战；否则告诉页面要不要先重新登录。
+// POST /api/account/deletion/options：有通行密钥时发一次性挑战；否则告诉页面要不要先重新登录或输密码确认。
 import { getSessionOr503, json, sameOrigin } from "../../../_lib/auth.js";
-import { sessionAccountId } from "../../../_lib/accounts.js";
+import { openAccountStore, sessionAccountId } from "../../../_lib/accounts.js";
 import { reauthFresh } from "../../../_lib/account-deletion.js";
 import { challengeCookie, listCredentials, newChallenge, saveChallenge } from "../../../_lib/passkeys.js";
+import { getPasswordByAccount } from "../../../_lib/passwords.js";
 import { rateLimit } from "../../../_lib/rate-limit.js";
 import { deletionDbError } from "../../../_lib/deletion-http.js";
 import { requestRp } from "../../../_lib/webauthn.js";
@@ -19,7 +20,22 @@ export async function onRequestPost({ request, env }) {
   const accountId = sessionAccountId(user);
   if (!accountId) return json({ error: "unauthorized" }, 401);
   const creds = env.PASSKEYS ? await listCredentials(env.PASSKEYS, accountId) : [];
-  if (!creds.length) return json({ mode: "oauth", reauthFresh: reauthFresh(user) });
+  if (!creds.length) {
+    let hasGithub = true;
+    let hasPassword = false;
+    try {
+      const store = openAccountStore(env);
+      if (store) {
+        await store.ensureFromSession(user);
+        hasGithub = (await store.list(accountId)).some((row) => row.kind === "github");
+      }
+      hasPassword = !!(await getPasswordByAccount(env, accountId));
+    } catch {
+      return json({ error: "storage_error" }, 500);
+    }
+    const mode = !hasGithub && hasPassword ? "password" : "oauth";
+    return json({ mode, reauthFresh: reauthFresh(user), hasGithub, hasPassword });
+  }
   const rp = requestRp(request);
   if (!rp) return json({ error: "rp_id" }, 400);
   const challenge = newChallenge();

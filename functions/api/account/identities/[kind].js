@@ -1,6 +1,7 @@
 // DELETE /api/account/identities/:kind：解绑 GitHub。至少留一种登录方式。
 import { getSessionOr503, json, rotateSession, sameOrigin } from "../../../_lib/auth.js";
 import { openAccountStore, passkeyCount, sessionAccountId } from "../../../_lib/accounts.js";
+import { passwordCount } from "../../../_lib/passwords.js";
 
 const MESSAGES = {
   last_method: "至少保留一种登录方式",
@@ -21,7 +22,7 @@ export async function onRequestDelete({ request, env, params }) {
   try {
     const accountId = sessionAccountId(user);
     await store.ensureFromSession(user);
-    const extra = await passkeyCount(env, accountId);
+    const extra = (await passkeyCount(env, accountId)) + (await passwordCount(env, accountId));
     await store.unlink(accountId, kind, extra);
     return json({ ok: true }, 200, { "Set-Cookie": await rotateSession(env, user) });
   } catch (err) {

@@ -36,6 +36,7 @@ import { initSettings } from "./js/settings.js";
 import { initPullToRefresh } from "./js/pull.js";
 import { initAccount } from "./js/account.js";
 import { initBark } from "./js/bark.js";
+import { initPassword } from "./js/password.js";
 import { initDevices } from "./js/devices.js";
 import { initDeviceLogin } from "./js/device-login.js";
 import { load } from "./js/manifest.js";
@@ -69,6 +70,7 @@ if (off.has("clip") || off.has("blur")) {
   document.head.append(css);
 }
 if (!off.has("pull")) run("pull", initPullToRefresh);
+run("password", initPassword);
 run("bark", initBark);
 run("devices", initDevices);
 run("device-login", initDeviceLogin);

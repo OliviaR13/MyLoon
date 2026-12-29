@@ -337,9 +337,17 @@
         </label>
         <p id="deleteError" class="delete-error" role="alert" hidden></p>
         <div id="deleteReauth" hidden>
-          <p>为确认是你本人，请先重新验证身份，验证后会回到这里。</p>
+          <p id="deleteReauthText">为确认是你本人，请先重新验证身份，验证后会回到这里。</p>
           <div class="del-reauth-btns">
             <a class="btn btn-ghost" id="deleteReauthGithub" href="/api/auth/login?intent=reauth">用 GitHub 重新验证</a>
+          </div>
+          <div class="del-pw-reauth" id="deleteReauthPwWrap" hidden>
+            <div class="pw-field">
+              <input class="pw-plain" id="deleteReauthPw" type="password" autocomplete="current-password" placeholder="输入账号密码确认注销" aria-label="账号密码">
+            </div>
+            <div class="del-reauth-btns">
+              <button class="btn btn-danger" id="deleteReauthPwBtn" type="button">用密码确认注销</button>
+            </div>
           </div>
         </div>
         <div class="conflict-actions">

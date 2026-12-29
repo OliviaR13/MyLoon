@@ -2,6 +2,7 @@
 import { cookie, issueSession, json, sameOrigin, SESSION_TTL } from "../../../_lib/auth.js";
 import { cancelWithTicket, clearDeletionCookie, deletionStatus, readDeletionTicket } from "../../../_lib/account-deletion.js";
 import { openAccountStore, sessionPayload } from "../../../_lib/accounts.js";
+import { getPasswordByAccount } from "../../../_lib/passwords.js";
 import { rateLimit } from "../../../_lib/rate-limit.js";
 import { deletionDbError } from "../../../_lib/deletion-http.js";
 
@@ -25,9 +26,13 @@ export async function onRequestPost({ request, env }) {
   if (status) return json({ error: "storage_error" }, 500);
   const identities = await openAccountStore(env)?.list(accountId) || [];
   const identity = identities[0];
+  let pwCred = null;
+  if (!identity) {
+    try { pwCred = await getPasswordByAccount(env, accountId); } catch { /* 忽略 */ }
+  }
   const profile = identity
     ? { kind: identity.kind, subject: identity.subject, label: identity.label, name: identity.name, email: identity.email, picture: identity.picture }
-    : { kind: "github", label: "用户", subject: String(accountId) };
+    : { kind: "github", label: pwCred?.login || pwCred?.username || "用户", subject: String(accountId) };
   const session = await issueSession(env, sessionPayload(accountId, profile));
   const headers = new Headers({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
   headers.append("Set-Cookie", clearDeletionCookie());

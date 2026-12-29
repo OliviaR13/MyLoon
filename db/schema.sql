@@ -148,3 +148,14 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   n   INTEGER NOT NULL,
   PRIMARY KEY (k, win)
 );
+
+-- 账号密码登录凭证（仅作为已登录账号的补充登录方式）。一个账号最多一条，用户名全局唯一（小写）。
+CREATE TABLE IF NOT EXISTS password_credentials (
+  account_id TEXT PRIMARY KEY,
+  username   TEXT NOT NULL UNIQUE,
+  login      TEXT NOT NULL DEFAULT '',
+  salt       TEXT NOT NULL,
+  hash       TEXT NOT NULL,
+  iterations INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);

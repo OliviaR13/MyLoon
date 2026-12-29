@@ -1,9 +1,10 @@
 // POST /api/account/deletion：当前登录用户申请 14 天冷静期注销。
 // 有通行密钥时，这次请求必须带上刚完成的通行密钥断言。
-// 没有通行密钥时，会话必须在 10 分钟内通过 GitHub 重新登录（ra）。
+// 没有通行密钥时，会话必须在 10 分钟内通过 GitHub 重新登录（ra），或提供当前账号密码。
 import { clearCookie, getSessionOr503, json, sameOrigin } from "../../../_lib/auth.js";
 import { sessionAccountId } from "../../../_lib/accounts.js";
 import { reauthFresh, requestDeletion } from "../../../_lib/account-deletion.js";
+import { verifyAccountPassword } from "../../../_lib/passwords.js";
 import { rateLimit } from "../../../_lib/rate-limit.js";
 import { assertDeletionPasskey, deletionDbError } from "../../../_lib/deletion-http.js";
 
@@ -21,7 +22,13 @@ export async function onRequestPost({ request, env }) {
   const proved = await assertDeletionPasskey(request, env, user);
   if (proved.response) return proved.response;
   if (!proved.passkey && !reauthFresh(user)) {
-    return json({ error: "reauth_required", message: "请先重新登录，确认是你本人" }, 401);
+    const pw = typeof proved.body?.password === "string" ? proved.body.password : "";
+    if (pw) {
+      const ok = await verifyAccountPassword(env, accountId, pw);
+      if (!ok) return json({ error: "wrong_password", message: "密码不正确" }, 401);
+    } else {
+      return json({ error: "reauth_required", message: "请先重新登录，确认是你本人" }, 401);
+    }
   }
   try {
     const row = await requestDeletion(env, accountId);
