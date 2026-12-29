@@ -88,7 +88,7 @@
       "id": "GLaDOS",
       "name": "GLaDOS 签到提醒",
       "file": "plugin/GLaDOS.plugin",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "@OliviaR13",
       "category": "签到",
       "tags": [

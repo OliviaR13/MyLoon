@@ -32,7 +32,8 @@ const tm = /^\s*(\d{1,2})\s*[:：]\s*(\d{1,2})\s*$/.exec(String(arg.TIME || "10:
 const SCHED = tm ? Math.min(23, +tm[1]) * 60 + Math.min(59, +tm[2]) : 10 * 60; // 开始提醒的时间（分钟数）
 
 const log = (...a) => { if (debug) console.log("[glados_remind] " + a.join(" ")); };
-const push = (sub, body) => { if (notify) $notification.post(TITLE, sub, body || "", { openUrl: PAGE, url: PAGE }); };
+let lastMsg = null; // 「立即检查」会把最后一条结果作为 generic 脚本的返回值，在 Loon 里直接弹出，不依赖通知权限
+const push = (sub, body) => { lastMsg = { title: TITLE + " · " + sub, content: body || "" }; if (notify) $notification.post(TITLE, sub, body || "", { openUrl: PAGE }); };
 const readJ = (k) => { try { return JSON.parse($persistentStore.read(k) || "null"); } catch (e) { return null; } };
 const writeJ = (k, o) => $persistentStore.write(JSON.stringify(o), k);
 const num = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
@@ -156,7 +157,7 @@ function getJson(path, auth) {
       Referer: BASE + "/console",
       "User-Agent": auth.ua || DEFAULT_UA,
     };
-    $httpClient.get({ url: BASE + path, headers, timeout: 15 }, (err, resp, data) => {
+    $httpClient.get({ url: BASE + path, headers, timeout: 15000 }, (err, resp, data) => { // timeout 单位是毫秒
       if (err) return resolve({ err: String(err) });
       const status = (resp && (resp.status || resp.statusCode)) || 0;
       let json = null;
@@ -241,6 +242,10 @@ if (typeof $request !== "undefined" && $request) {
 } else if (!enabled) {
   $done();
 } else {
-  const manual = S.type === "generic" || /立即|检查/.test(S.name || "");
-  check(manual ? "manual" : "cron").catch((e) => { log("error " + e); if (manual) push("脚本出错", String((e && e.message) || e)); }).then(() => $done());
+  // 插件里「立即检查」不传 TIME 参数，以此区分 cron 和手动运行（$script 没有 type 字段，name 也不一定是 tag）
+  const manual = !("TIME" in arg) || /立即|检查/.test(S.name || "");
+  log("运行方式：" + (manual ? "立即检查" : "定时") + "，name=" + (S.name || "-"));
+  check(manual ? "manual" : "cron")
+    .catch((e) => { log("error " + e); if (manual) push("脚本出错", String((e && e.message) || e)); })
+    .then(() => $done(manual && lastMsg ? lastMsg : {}));
 }

@@ -7,7 +7,7 @@
 #!homepage = https://github.com/OliviaR13/MyLoon
 #!icon = https://www.google.com/s2/favicons?sz=128&domain=glados.cloud
 #!date = 2026-12-29
-#!version = 1.1.0
+#!version = 1.1.1
 
 [Argument]
 REMIND = switch,true,tag=签到提醒,desc=总开关。开启后每天到点检查今天是否已签到，没签就推送提醒；首次使用请开着 Loon，用 Safari 打开 glados.cloud 登录一次；之后正常打开网页签到即可，插件会自动识别
@@ -19,7 +19,7 @@ DEBUG = switch,false,tag=调试日志,desc=在 Loon 日志中显示脚本的执�
 [Script]
 response if ${url} ~= /^https:\/\/glados\.cloud\/api\/user\/(info|status|points|checkin)(\?|$)/i then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/glados/glados_remind.js", {${REMIND}, ${NOTIFY}, ${DEBUG}, ${TIME}}) with enable=${REMIND}, tag="GLaDOS-登录与签到识别", timeout=10, requires_body=true
 cron ${CRON} then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/glados/glados_remind.js", {${REMIND}, ${NOTIFY}, ${DEBUG}, ${TIME}}) with enable=${REMIND}, tag="GLaDOS签到提醒", timeout=30
-generic then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/glados/glados_remind.js", {${REMIND}, ${NOTIFY}, ${DEBUG}, ${TIME}}) with enable=${REMIND}, tag="GLaDOS-立即检查", timeout=30
+generic then script("https://raw.githubusercontent.com/OliviaR13/MyLoon/refs/heads/main/script/glados/glados_remind.js", {${REMIND}, ${NOTIFY}, ${DEBUG}}) with enable=${REMIND}, tag="GLaDOS-立即检查", timeout=30
 
 [MITM]
 hostname = glados.cloud
