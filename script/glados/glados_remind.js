@@ -98,9 +98,10 @@ function capture(st) {
   const cookie = header(h, "cookie"), ua = header(h, "user-agent");
   if (!/(koa:sess|gld:sess)=/.test(cookie)) return;
   const old = readJ(AUTH_KEY);
-  if (old && old.cookie === cookie) return;
-  writeJ(AUTH_KEY, { cookie, ua, at: Date.now(), exp: sessionExpire(cookie) });
   const wasBad = !old || !old.cookie || st.expDay === st.day || st.noAuthDay === st.day;
+  if (old && old.cookie === cookie && !wasBad) return;
+  writeJ(AUTH_KEY, { cookie, ua, at: Date.now(), exp: sessionExpire(cookie) });
+  if (wasBad) st.last = 0; // 重新登录后解除查询间隔限制
   st.expDay = ""; st.noAuthDay = ""; st.blockDay = "";
   log("已更新登录状态");
   if (wasBad) push("已获取登录状态", "之后每天到点会检查今天有没有签到，没签就提醒你。");
@@ -109,8 +110,6 @@ function capture(st) {
 function observe() {
   const st = stateOfToday();
   const wasDone = st.done;
-  try { capture(st); } catch (e) { log("capture error " + e); }
-
   const path = String($request.url || "").replace(/^https?:\/\/[^/]+/i, "").split("?")[0];
   const method = String($request.method || "GET").toUpperCase();
   const status = num($response && ($response.status || $response.statusCode));
@@ -119,6 +118,7 @@ function observe() {
   log(method + " " + path + " → HTTP " + (status || "-") + (json ? " code=" + json.code : " 非 JSON"));
 
   if (json && json.code === 0) {
+    try { capture(st); } catch (e) { log("capture error " + e); }
     if (/\/api\/user\/checkin$/.test(path) && method === "POST") {
       // 你刚刚手动签到：响应里带着最新的积分记录
       const list = Array.isArray(json.list) ? json.list : [];
@@ -191,17 +191,25 @@ async function check(mode) {
   }
 
   const r = await getJson("/api/user/points", auth);
+  Object.assign(st, stateOfToday()); // 避免覆盖查询期间写入的「已签到」
+  if (!manual && st.done) return;
   log("points → HTTP " + (r.status || "-") + (r.err ? " err=" + r.err : "") + (r.json ? " code=" + r.json.code : " 非 JSON"));
 
   if (r.err) { // 网络问题：定时检查下个周期再试，不打扰
     if (manual) push("查询失败", "网络出错：" + r.err);
     return save();
   }
+  if (r.status >= 500) { // 服务器临时故障，下个周期再试
+    if (manual) push("查询失败", "GLaDOS 服务器错误（HTTP " + r.status + "），请稍后再试。");
+    return save();
+  }
   if (!r.json) { // 返回的不是 JSON，多半是 Cloudflare 拦截页
+    if (!manual) st.last = Date.now();
     if (manual || st.blockDay !== day) { st.blockDay = day; push("暂时无法查询", "GLaDOS 返回了非 JSON 内容（HTTP " + r.status + "），可能被 Cloudflare 拦截。请直接打开网页确认今天是否已签到。"); }
     return save();
   }
   if (r.status === 401 || r.status === 403 || r.json.code !== 0 || !Array.isArray(r.json.history)) {
+    if (!manual) st.last = Date.now();
     if (manual || st.expDay !== day) { st.expDay = day; push("登录已失效", "请开着 Loon，用 Safari 打开 " + HOST + " 重新登录一次。"); }
     return save();
   }
