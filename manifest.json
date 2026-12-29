@@ -3,7 +3,7 @@
   "description": "OliviaR13 的 Loon 插件合集与一键安装盒子",
   "repository": "https://github.com/OliviaR13/MyLoon",
   "rawBase": "https://raw.githubusercontent.com/OliviaR13/MyLoon/main/",
-  "generatedAt": "2026-12-29T13:57:55.480731+00:00",
+  "generatedAt": "2026-12-29T15:48:04.490199+00:00",
   "plugins": [
     {
       "id": "Apns",
@@ -162,26 +162,6 @@
       "homepage": null,
       "icon": null,
       "description": "用 Loon 替代 LocalDevVPN，为 SideStore / LiveContainer 提供 10.7.0.1 本地回环（需 Loon Build 1007+）"
-    },
-    {
-      "id": "MapKit_test_route",
-      "name": "Apple 地图配置 自选节点（测试）",
-      "file": "plugin/MapKit_test_route.plugin",
-      "version": "0.1.1",
-      "author": "OliviaR13",
-      "category": "代理分流",
-      "tags": [
-        "代理分流"
-      ],
-      "mitm": false,
-      "script": false,
-      "args": false,
-      "rule": true,
-      "proxy": true,
-      "date": "2026-11-30",
-      "homepage": "https://github.com/OliviaR13/MyLoon",
-      "icon": "https://developer.apple.com/assets/elements/icons/maps/maps-128x128.png",
-      "description": "实验性测试：iOS 27.2 beta 3 起 configuration.ls.apple.com 与 gspe35-ssl.ls.apple.com 被系统证书固定，MITM 改写已失效。本插件不做任何改写，只把 configuration.ls.apple.com 交给 PROXY 策略，看苹果服务器是否按来源 IP 返回国际版配置。安装后请在插件详情页的「代理指向的策略」中选择海外节点或策略组。使用前请先停用 iRingo Maps / MapKit 插件，并将本插件放在 GEOIP,CN,DIRECT 等国内直连规则之前。结论未经验证，参考 NSRingo/MapKit issue #26。"
     },
     {
       "id": "Meta_AI",

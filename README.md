@@ -10,7 +10,7 @@
 
 [![License](https://img.shields.io/badge/License-All_Rights_Reserved-8a8a85?style=plastic)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/OliviaR13/MyLoon?style=plastic&logo=github)](https://github.com/OliviaR13/MyLoon/commits/main)
-[![Plugins](https://img.shields.io/badge/Plugins-26-0f7f69?style=plastic)](plugin/)
+[![Plugins](https://img.shields.io/badge/Plugins-25-0f7f69?style=plastic)](plugin/)
 [![Cloudflare Pages](https://img.shields.io/badge/Hosted_on-Cloudflare_Pages-f38020?style=plastic&logo=cloudflare&logoColor=white)](https://olivia-loon-box.pages.dev/)
 
 **[打开 Loon Box](https://olivia-loon-box.pages.dev/)**
@@ -111,7 +111,6 @@ https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/<文件名>.plugi
 | 小红书 自选节点 | IP 属地 | 选节点 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/rednotebook_ip.plugin) |
 | 微博增强｜属地分流 · 来源机型 · 超话签到 · 去广告 | IP 属地 | 选节点、MITM、可配置 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/weibo.plugin) |
 | 抖音 自选节点 | IP 属地 | 选节点 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/douyin_ip.plugin) |
-| Apple 地图配置 自选节点（测试） | 代理分流 | 选节点 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/MapKit_test_route.plugin) |
 | Gemini 自选节点 | 代理分流 | 选节点 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/Gemini.plugin) |
 | Google 自选节点 | 代理分流 | 选节点 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/Google.plugin) |
 | Meta AI / Muse / Instagram 自选节点 | 代理分流 | 选节点 | [raw](https://raw.githubusercontent.com/OliviaR13/MyLoon/main/plugin/Meta_AI.plugin) |
@@ -237,7 +236,7 @@ Loon Box 是 Cloudflare Pages 项目：静态页面在 `box/`，接口在 `funct
 
 | 路径 | 内容 |
 |---|---|
-| [`plugin/`](plugin/) | Loon 插件（26 款） |
+| [`plugin/`](plugin/) | Loon 插件（25 款） |
 | [`script/`](script/) | 插件所用脚本 |
 | [`box/`](box/) | Loon Box 前端（原生 HTML / CSS / ES Modules） |
 | [`ui/`](ui/) | 液态玻璃组件源码，构建产物写入 `box/js/ui/`（见 [ui/README.md](ui/README.md)） |
