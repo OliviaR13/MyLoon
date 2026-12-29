@@ -46,12 +46,13 @@ export function initAccount() {
   let linked = [];
   let passkeyCreds = [];
   let passwordInfo = { enabled: false, configured: false, username: "", updatedAt: 0 };
+  let totpInfo = { enabled: false, configured: false, remainingRecovery: 0, updatedAt: 0 };
   let accountsState = "loading"; // loading | ok | error
   const SIGNED_OUT_SUB = "用 GitHub 账号登录";
   const ONLY_METHOD = "唯一的登录方式";
   const methodCount = () => linked.length + passkeyCreds.length + (passwordInfo.configured ? 1 : 0);
   const emitMethods = () => document.dispatchEvent(new CustomEvent("account:methods", {
-    detail: { user, linked, passkeyCreds, password: passwordInfo, methodCount: methodCount() },
+    detail: { user, linked, passkeyCreds, password: passwordInfo, totp: totpInfo, methodCount: methodCount() },
   }));
 
   const setHint = (on) => (on ? lsSet(LOGIN_HINT_KEY, "1") : lsRemove(LOGIN_HINT_KEY));
@@ -559,6 +560,7 @@ export function initAccount() {
     user = null;
     linked = [];
     passwordInfo = { enabled: passwordInfo.enabled, configured: false, username: "", updatedAt: 0 };
+    totpInfo = { enabled: totpInfo.enabled, configured: false, remainingRecovery: 0, updatedAt: 0 };
     accountsConfigured = false;
     dirty = false;
     settingsDirty.look = settingsDirty.cards = settingsDirty.panel = false;
@@ -858,6 +860,7 @@ export function initAccount() {
     if (!user) {
       linked = [];
       passwordInfo = { enabled: passwordInfo.enabled, configured: false, username: "", updatedAt: 0 };
+      totpInfo = { enabled: totpInfo.enabled, configured: false, remainingRecovery: 0, updatedAt: 0 };
       accountsConfigured = false;
       accountsState = "loading";
       await refreshPasskeys();
@@ -878,6 +881,16 @@ export function initAccount() {
         };
       } else {
         passwordInfo = { enabled: false, configured: false, username: "", updatedAt: 0 };
+      }
+      if (data.totp && typeof data.totp === "object") {
+        totpInfo = {
+          enabled: data.totp.enabled === true,
+          configured: data.totp.configured === true,
+          remainingRecovery: Number(data.totp.remainingRecovery) || 0,
+          updatedAt: Number(data.totp.updatedAt) || 0,
+        };
+      } else {
+        totpInfo = { enabled: false, configured: false, remainingRecovery: 0, updatedAt: 0 };
       }
       accountsState = "ok";
       if (foot) {
@@ -922,6 +935,19 @@ export function initAccount() {
     toast("已使用账号密码登录");
   });
   document.addEventListener("password:change", () => {
+    refreshAccounts();
+  });
+  document.addEventListener("totp:login", async (e) => {
+    await pullSession();
+    await refreshAccounts();
+    const d = e.detail || {};
+    if (d.usedRecovery) {
+      toast(`已通过恢复码登录（剩余 ${Number(d.remainingRecovery) || 0} 个恢复码）`);
+    } else {
+      toast(d.provider === "github" ? "已使用 GitHub 账号登录" : "已使用账号密码登录");
+    }
+  });
+  document.addEventListener("totp:change", () => {
     refreshAccounts();
   });
 

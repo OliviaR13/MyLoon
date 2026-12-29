@@ -159,3 +159,20 @@ CREATE TABLE IF NOT EXISTS password_credentials (
   iterations INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
+
+-- TOTP 两步验证密钥（AES-GCM 加密存放）及一次性恢复码哈希。函数第一次用到时会自动建表。
+CREATE TABLE IF NOT EXISTS totp_credentials (
+  account_id TEXT PRIMARY KEY,
+  secret     TEXT NOT NULL,
+  enabled    INTEGER NOT NULL DEFAULT 0,
+  last_step  INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS totp_recovery_codes (
+  account_id TEXT NOT NULL,
+  code_hash  TEXT NOT NULL,
+  used_at    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (account_id, code_hash)
+);

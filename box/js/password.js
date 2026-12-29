@@ -345,6 +345,10 @@ export function initPassword() {
         return;
       }
       closeLoginDialog();
+      if (data.totpRequired) {
+        document.dispatchEvent(new CustomEvent("totp:required"));
+        return;
+      }
       document.dispatchEvent(new CustomEvent("password:login"));
     } catch (err) {
       sayLoginErr(err.message || "登录失败，请稍后重试");

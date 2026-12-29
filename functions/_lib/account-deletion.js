@@ -367,6 +367,8 @@ async function deleteD1Rows(DB, accountId) {
     DB.prepare("CREATE TABLE IF NOT EXISTS revoked_sessions (sid TEXT PRIMARY KEY, account_id TEXT NOT NULL, expires_at INTEGER NOT NULL)"),
     DB.prepare("CREATE TABLE IF NOT EXISTS session_epochs (id TEXT PRIMARY KEY, epoch INTEGER NOT NULL)"),
     DB.prepare("CREATE TABLE IF NOT EXISTS password_credentials (account_id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, login TEXT NOT NULL DEFAULT '', salt TEXT NOT NULL, hash TEXT NOT NULL, iterations INTEGER NOT NULL, updated_at INTEGER NOT NULL)"),
+    DB.prepare("CREATE TABLE IF NOT EXISTS totp_credentials (account_id TEXT PRIMARY KEY, secret TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0, last_step INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"),
+    DB.prepare("CREATE TABLE IF NOT EXISTS totp_recovery_codes (account_id TEXT NOT NULL, code_hash TEXT NOT NULL, used_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (account_id, code_hash))"),
   ]);
   await DB.batch([
     DB.prepare("DELETE FROM user_favs WHERE uid = ?1").bind(accountId),
@@ -374,6 +376,8 @@ async function deleteD1Rows(DB, accountId) {
     DB.prepare("DELETE FROM user_meta WHERE uid = ?1").bind(accountId),
     DB.prepare("DELETE FROM identities WHERE account_id = ?1").bind(accountId),
     DB.prepare("DELETE FROM password_credentials WHERE account_id = ?1").bind(accountId),
+    DB.prepare("DELETE FROM totp_recovery_codes WHERE account_id = ?1").bind(accountId),
+    DB.prepare("DELETE FROM totp_credentials WHERE account_id = ?1").bind(accountId),
     DB.prepare("DELETE FROM accounts WHERE id = ?1").bind(accountId),
     DB.prepare("DELETE FROM pending_conflicts WHERE account_id = ?1 OR other_account_id = ?1").bind(accountId),
     DB.prepare("DELETE FROM passkey_challenges WHERE user_id = ?1").bind(accountId),

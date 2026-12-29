@@ -22,10 +22,13 @@ const LIMITS = {
   "password-login": 10,
   "password-login-user": 10,
   "password-act": 10,
+  "totp-verify": 10,
+  "totp-verify-user": 10,
+  "totp-act": 10,
 };
 
 const ready = new WeakMap();
-const FAIL_CLOSED = new Set(["passkey-reg-opt", "passkey-reg-ver", "passkey-login-opt", "passkey-login-ver", "auth-github", "conflict", "account-delete", "account-delete-act", "device-start", "device-poll", "device-act", "bark-act", "session-act", "password-login", "password-login-user", "password-act"]);
+const FAIL_CLOSED = new Set(["passkey-reg-opt", "passkey-reg-ver", "passkey-login-opt", "passkey-login-ver", "auth-github", "conflict", "account-delete", "account-delete-act", "device-start", "device-poll", "device-act", "bark-act", "session-act", "password-login", "password-login-user", "password-act", "totp-verify", "totp-verify-user", "totp-act"]);
 const enc = new TextEncoder();
 
 function ensureTable(DB) {

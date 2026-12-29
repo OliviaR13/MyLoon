@@ -533,6 +533,7 @@ export async function confirmConflict(env, user, token, marker = "") {
   await deleteSyncedData(env, pending.otherAccountId);
   await deleteAccountPasskeys(env, pending.otherAccountId);
   await deleteAccountPassword(env, pending.otherAccountId);
+  await deleteAccountTotp(env, pending.otherAccountId);
 }
 
 async function deleteAccountPassword(env, accountId) {
@@ -542,6 +543,16 @@ async function deleteAccountPassword(env, accountId) {
     await deletePassword(env, accountId);
   } catch {
     /* 这个账号可能没有设置过密码 */
+  }
+}
+
+async function deleteAccountTotp(env, accountId) {
+  if (!env?.MLB_DB) return;
+  try {
+    const { deleteTotp } = await import("./totp.js");
+    await deleteTotp(env, accountId);
+  } catch {
+    /* 这个账号可能没有开启过两步验证 */
   }
 }
 

@@ -4,6 +4,8 @@
 import { SESSION_TTL, allowListed, clearCookie, cookie, getCookie, getSessionOr503, issueSession } from "../../_lib/auth.js";
 import { conflictMarker, githubProfile, issueConflictToken, linkAccount, loginAccount, readLinkIntent, sessionAccountId, sessionPayload } from "../../_lib/accounts.js";
 import { loginGate, readReauthIntent } from "../../_lib/account-deletion.js";
+import { isAccountDeleted } from "../../_lib/account-tomb.js";
+import { isTotpEnabled, issueTotpPendingCookie } from "../../_lib/totp.js";
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
@@ -103,6 +105,27 @@ export async function onRequestGet({ request, env }) {
   } catch {
     return fail("storage");
   }
+  if (reauth.present && String(accountId) !== reauth.accountId) return fail("reauth_mismatch");
+  try {
+    if (await isAccountDeleted(env, accountId)) return fail("account_deleted");
+    if (await isTotpEnabled(env, accountId)) {
+      const pendingCookie = await issueTotpPendingCookie(env, {
+        accountId,
+        login: profile.label,
+        provider: "github",
+        reauth: reauth.present,
+      });
+      const headers = new Headers({ Location: "/?totp=1", "cache-control": "no-store" });
+      headers.append("Set-Cookie", clearCookie("mlb_state", "/api/auth"));
+      headers.append("Set-Cookie", clearCookie("mlb_gh_pkce", "/api/auth"));
+      headers.append("Set-Cookie", clearCookie("mlb_link", "/api/auth"));
+      headers.append("Set-Cookie", clearCookie("mlb_reauth", "/api/auth"));
+      headers.append("Set-Cookie", pendingCookie);
+      return new Response(null, { status: 302, headers });
+    }
+  } catch {
+    return fail("storage");
+  }
   const gate = await loginGate(env, accountId);
   if (gate.action === "unavailable") return fail("storage");
   if (gate.action === "deleted") return fail("account_deleted");
@@ -116,7 +139,6 @@ export async function onRequestGet({ request, env }) {
     headers.append("Set-Cookie", gate.cookie);
     return new Response(null, { status: 302, headers });
   }
-  if (reauth.present && String(accountId) !== reauth.accountId) return fail("reauth_mismatch");
   const payload = sessionPayload(accountId, profile);
   if (reauth.present) payload.ra = Math.floor(Date.now() / 1000);
   const session = await issueSession(env, payload);

@@ -4,6 +4,7 @@ import { allowListed, cookie, issueSession, json, sameOrigin, SESSION_TTL } from
 import { openAccountStore, sessionPayload } from "../../../_lib/accounts.js";
 import { isAccountDeleted } from "../../../_lib/account-tomb.js";
 import { loginGate } from "../../../_lib/account-deletion.js";
+import { isTotpEnabled, issueTotpPendingCookie } from "../../../_lib/totp.js";
 import {
   dummyVerify,
   getPasswordByUsername,
@@ -71,6 +72,15 @@ export async function onRequestPost({ request, env }) {
 
     if (!allowListed(env, gh?.label, cred.login, cred.username)) {
       return json({ error: "denied", message: "该账号没有登录权限" }, 403);
+    }
+
+    if (await isTotpEnabled(env, cred.accountId)) {
+      const pendingCookie = await issueTotpPendingCookie(env, {
+        accountId: cred.accountId,
+        login: displayLogin,
+        provider: "password",
+      });
+      return json({ ok: true, totpRequired: true }, 200, { "Set-Cookie": pendingCookie });
     }
 
     const gate = await loginGate(env, cred.accountId);

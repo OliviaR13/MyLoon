@@ -9,6 +9,7 @@ import {
 } from "../../_lib/accounts.js";
 import { listCredentials } from "../../_lib/passkeys.js";
 import { getPasswordByAccount, passwordEnabled } from "../../_lib/passwords.js";
+import { getTotpStatus } from "../../_lib/totp.js";
 
 export async function onRequestGet({ request, env }) {
   const got = await getSessionOr503(request, env);
@@ -52,6 +53,12 @@ export async function onRequestGet({ request, env }) {
       return json({ error: "storage_error" }, 500);
     }
   }
+  let totp;
+  try {
+    totp = await getTotpStatus(env, accountId);
+  } catch {
+    return json({ error: "storage_error" }, 500);
+  }
   return json({
     configured: !!store,
     accountId,
@@ -59,6 +66,7 @@ export async function onRequestGet({ request, env }) {
     passkeys,
     passkeysEnabled,
     password,
+    totp,
     ...(store ? {} : { message: ACCOUNT_STORE_MESSAGE }),
   });
 }
